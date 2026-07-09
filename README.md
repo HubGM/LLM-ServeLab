@@ -16,6 +16,17 @@
 
 ## Install
 
+Conda environment, recommended:
+
+```bash
+cd llm-servelab
+conda create -n llm-servelab python=3.11 -y
+conda activate llm-servelab
+pip install -r requirements.txt
+```
+
+Python venv alternative:
+
 ```bash
 cd llm-servelab
 python3.11 -m venv .venv
@@ -109,4 +120,3 @@ llm-servelab/
 │       └── logger.py
 └── tests/
 ```
-
