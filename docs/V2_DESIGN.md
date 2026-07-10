@@ -168,14 +168,37 @@ No existing feature is deleted merely to simplify the new architecture. New
 components enter behind interfaces and feature flags, with the current mock/FCFS
 path kept as a local test profile.
 
+## Runtime Isolation
+
+V2 separates the control plane from GPU worker software stacks:
+
+- the host `llm-servelab` conda environment runs the gateway, router, benchmark
+  client, report generation, and control-plane observability;
+- pinned Docker images run vLLM workers, SGLang workers, the Mini-SGLang Engine
+  Lab, and their CUDA/PyTorch/Triton dependencies.
+
+Docker daemon and GPU passthrough are verified on the current host. The open
+work is not installing Docker; it is converting historical mutable images into
+reproducible worker images and validating each against host driver 535.146.02.
+
+Worker manifests must identify image repository, immutable tag, digest, PyTorch,
+CUDA runtime, backend version, and scheduler commit. `latest` is forbidden for
+benchmark baselines. They must also specify GPU/NUMA placement, shared-memory
+size, mounts, and network mode.
+
+The host PATH's CUDA 9.1 nvcc must not enter worker builds or runtime discovery.
+Containers bring their own user-space CUDA stack, while the host driver remains
+the compatibility boundary exposed by NVIDIA Container Toolkit.
+
 ## Delivery Phases
 
 1. Contracts and traces: define router/worker/backend schemas, stable IDs, and
    versioned experiment artifacts.
 2. Benchmark baseline: land or restore the asynchronous benchmark, add trace
    replay, arrival models, and SLO metrics.
-3. Real backends: add Transformers correctness baseline, then vLLM/SGLang
-   adapters with capability and telemetry contracts.
+3. Real backends: build pinned Docker worker images, add the Transformers
+   correctness baseline, then vLLM/SGLang adapters with capability and telemetry
+   contracts.
 4. Locality-aware routing: report live cache state and evaluate load-only versus
    locality/SLO-aware policies.
 5. Engine research: integrate the independent Mini-SGLang fork and token-level

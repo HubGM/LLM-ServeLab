@@ -22,7 +22,9 @@ read-only: no CUDA, driver, runtime, or system package was installed or changed.
 | GPU inventory | 10 x NVIDIA RTX A6000, 49,140 MiB each |
 | Active NVLink | No active NVLink detected |
 | NCCL | Not detected in conda, dpkg, or shared-library scans |
-| Docker | Installed, 20.10.21 |
+| Docker | Client and Server 20.10.21; daemon access verified |
+| Docker Compose | v2.18.1 |
+| NVIDIA container integration | Toolkit 1.13.5; all-GPU smoke test passed |
 | Nsight Systems | Installed, 2023.1.2.43 |
 | Prometheus server | Not installed; Python `prometheus-client` 0.25.0 is installed |
 | Grafana server | Not installed |
@@ -105,8 +107,10 @@ host. Physical bridge presence would require a separate chassis inspection.
 | Component | Status | Evidence |
 | --- | --- | --- |
 | PyTorch | Not installed | Import in `llm-servelab` raises `ModuleNotFoundError` |
-| NCCL | Not detected | No conda package, dpkg package, or `libnccl.so` found |
-| Docker | Installed | `Docker version 20.10.21` |
+| NCCL | Not detected on host | No project-conda package, dpkg package, or host `libnccl.so` found; worker images may include NCCL |
+| Docker Client/Server | Installed and usable | Both report 20.10.21; current user can query the daemon without sudo |
+| Docker Compose | Installed | v2.18.1 |
+| NVIDIA Container Toolkit | Installed and usable | 1.13.5; `docker run --gpus all` saw all 10 GPUs |
 | Nsight Systems | Installed | `NVIDIA Nsight Systems version 2023.1.2.43` |
 | Prometheus server | Not installed | Binary and dpkg package absent |
 | Grafana server | Not installed | Binary and dpkg package absent |
@@ -121,5 +125,28 @@ host. Physical bridge presence would require a separate chassis inspection.
 - Do not design around NVLink availability on this machine.
 - Pin the selected CUDA toolkit in build scripts before adding vLLM, SGLang,
   PyTorch, or NCCL; the current PATH can silently select CUDA 9.1.
+- Prefer pinned Docker worker images for GPU backends so the host nvcc and Python
+  environment do not leak into vLLM, SGLang, or Mini-SGLang runtime builds.
+- Docker itself is not missing. The remaining container risks are image/driver
+  compatibility, immutable image identity, explicit shared memory, and storage
+  pressure under `/var/lib/docker`.
 - Record driver, toolkit, backend version, GPU set, and topology with every
   benchmark artifact.
+
+## Docker Correction
+
+An earlier CLI-only check was insufficient to determine Docker availability.
+The follow-up audit verified all of the following:
+
+- Docker Client and Server are both version 20.10.21.
+- The current user can access the daemon through the default context without
+  sudo.
+- Docker Compose v2.18.1 is available.
+- NVIDIA Container Toolkit 1.13.5 and `nvidia-docker2` 2.13.0 are installed.
+- A local CUDA 12.2 base container saw all 10 RTX A6000 GPUs and driver
+  535.146.02, then exited without residue.
+- Historical `mini-sgl-dev` and `miles-container` containers and their local
+  `miles-img` image are available for recovery.
+
+The complete evidence and storage analysis are in
+[`CONTAINER_RUNTIME_AUDIT.md`](CONTAINER_RUNTIME_AUDIT.md).

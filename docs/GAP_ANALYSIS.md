@@ -35,6 +35,7 @@ V2 benchmark can be described as an existing implementation.
 | Configuration | One YAML file for local mock server | Versioned deployment/policy/backend configuration | No worker inventory, policy schema, or config validation boundaries |
 | Reliability | Basic engine shutdown | Backpressure, cancellation, retry boundaries, worker health | No overload/admission model or distributed failure semantics |
 | Testing | Four local unit/API tests | Contract, concurrency, backend, routing, trace, and failure tests | No real backend or multi-worker coverage |
+| Container runtime | Docker/GPU passthrough works; historical mutable images exist | Pinned, reproducible worker images and launch manifests | No digest-pinned ServeLab workers or automated compatibility matrix |
 
 ## Detailed Findings
 
@@ -100,8 +101,16 @@ The host is suitable for multi-GPU experiments but has important setup risks:
 - Ubuntu 18.04 is old enough to constrain newer backend/container dependencies;
 - Prometheus and Grafana servers are not installed.
 
-No system packages should be changed until vLLM/SGLang compatibility matrices
-and a container or isolated conda strategy are chosen.
+Docker is installed and operational: Client/Server 20.10.21, Compose v2.18.1,
+NVIDIA Container Toolkit 1.13.5, and an all-GPU CUDA-container smoke test passed.
+Historical Mini-SGLang containers and `miles-img` are recoverable. The remaining
+container gaps are reproducibility and operations: the image uses `latest`, has
+no repository digest, its mounted source tree is dirty, default `/dev/shm` is
+only 64 MiB, and `/var/lib/docker` sits on a root filesystem that is 98% full.
+
+No system packages need to be changed for the next step. Validate and pin
+vLLM/SGLang worker images against driver 535.146.02, keep host control-plane
+dependencies in conda, and keep GPU runtime dependencies inside containers.
 
 ## Preserve, Refactor, Replace
 
@@ -123,8 +132,8 @@ and a container or isolated conda strategy are chosen.
    structured lifecycle events.
 3. Add a multi-worker MockBackend harness to test routing, SLO, stale metadata,
    and failures without GPUs.
-4. Add TransformersBackend for correctness, then vLLM/SGLang adapters in isolated
-   environments pinned to an explicit CUDA toolkit.
+4. Convert a verified local GPU image into an immutable, digest-pinned worker
+   baseline; add TransformersBackend for correctness, then vLLM/SGLang adapters.
 5. Export real KV locality from workers and compare load-only, locality-only, and
    SLO-aware routing using trace replay.
 6. Integrate the independent Mini-SGLang fork for token scheduling experiments.
