@@ -5,6 +5,20 @@ install, upgrade, remove, pull, restart, or clean any system or Docker resource.
 No credential files, private keys, registry tokens, or environment variable
 values were inspected or printed.
 
+## Shared-Server Scope
+
+This is a multi-user server. Docker daemon state and the data under
+`/var/lib/docker` may belong to multiple users and projects. Container/image
+counts and `docker system df` values in this document are global summaries, not
+an ownership inventory. In particular, reported reclaimable space is not data
+that the current user is authorized to remove.
+
+All Docker cleanup, data-root migration, and daemon configuration changes must
+be coordinated by the server administrator. LLM-ServeLab must follow
+[`SHARED_SERVER_SAFETY.md`](SHARED_SERVER_SAFETY.md). The exact-name,
+ownership-gated recovery record is in
+[`MINISGLANG_BASELINE.md`](MINISGLANG_BASELINE.md).
+
 ## Result
 
 **PASS**: the Docker daemon is available to the current user, Docker Compose v2
@@ -177,6 +191,24 @@ Docker data. New model weights and benchmark artifacts should live on a planned
 large filesystem, not inside container writable layers. Worker launch manifests
 must set an explicit shared-memory size; Docker's 64 MiB default is too small for
 typical multi-process LLM inference.
+
+Because the root partition and Docker data-root are shared, the 99.46 GB of image
+data and 48.05 GB of container data reported as reclaimable cannot be attributed
+to this user. The root-space issue requires administrator-led analysis and
+coordinated cleanup. This project must not run prune, rm, rmi, or equivalent
+commands against the shared daemon.
+
+User-owned caches and results should be directed to `/lfs1/users/chyan` rather
+than Docker writable layers:
+
+```bash
+export HF_HOME=/lfs1/users/chyan/.cache/huggingface
+export TRANSFORMERS_CACHE=/lfs1/users/chyan/.cache/huggingface
+export SERVELAB_RESULTS_DIR=/lfs1/users/chyan/llm-servelab/benchmark/results
+```
+
+These are recommended per-session settings only; the audit does not modify shell
+profiles or global configuration.
 
 ## Reproducibility Requirements
 
