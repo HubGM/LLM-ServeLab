@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from benchmark.tokenizer import DummyTokenizer
+from benchmark.workloads import (
+    WorkloadConfig,
+    build_workload_generator,
+    load_jsonl_trace,
+)
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_dummy_tokenizer_counts_tokens_not_characters() -> None:
+    tokenizer = DummyTokenizer()
+    assert tokenizer.count_text("alpha beta gamma") == 3
+    assert tokenizer.count_text("alphabetagamma") == 1
+    assert tokenizer.is_dummy
+
+
+def test_seeded_synthetic_workload_is_reproducible() -> None:
+    config = WorkloadConfig(
+        workload="synthetic",
+        input_len=32,
+        output_len=8,
+        input_len_distribution="normal",
+        output_len_distribution="uniform",
+        seed=7,
+    )
+    first = build_workload_generator(config, DummyTokenizer()).next_item(0)
+    second = build_workload_generator(config, DummyTokenizer()).next_item(0)
+    assert first.messages == second.messages
+    assert first.input_tokens == second.input_tokens
+    assert first.expected_output_tokens == second.expected_output_tokens
+
+
+def test_shared_prefix_records_prefix_identity_and_length() -> None:
+    config = WorkloadConfig(
+        workload="shared_prefix",
+        input_len=32,
+        output_len=8,
+        shared_prefix_len=12,
+        prefix_groups=2,
+        seed=3,
+    )
+    generator = build_workload_generator(config, DummyTokenizer())
+    first = generator.next_item(0)
+    same_group = generator.next_item(2)
+    assert first.shared_prefix_id == same_group.shared_prefix_id
+    assert first.expected_shared_prefix_tokens == 12
+    assert first.messages[0]["role"] == "system"
+
+
+def test_multi_turn_inherits_history() -> None:
+    config = WorkloadConfig(
+        workload="multi_turn",
+        input_len=32,
+        output_len=4,
+        prefix_groups=1,
+        seed=2,
+    )
+    generator = build_workload_generator(config, DummyTokenizer())
+    first = generator.next_item(0)
+    second = generator.next_item(1)
+    assert first.session_id == second.session_id == "session-0"
+    assert first.turn_id == 0
+    assert second.turn_id == 1
+    assert any(message["role"] == "assistant" for message in second.messages)
+
+
+def test_jsonl_trace_validation_and_loading() -> None:
+    items = load_jsonl_trace(
+        FIXTURES / "benchmark_trace.jsonl", DummyTokenizer()
+    )
+    assert len(items) == 1
+    assert items[0].expected_output_tokens == 8
+    assert items[0].shared_prefix_id == "group-a"
+
+    with pytest.raises(ValueError, match="messages must be a non-empty list"):
+        load_jsonl_trace(
+            FIXTURES / "benchmark_trace_invalid.jsonl", DummyTokenizer()
+        )

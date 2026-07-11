@@ -1,0 +1,38 @@
+{
+  "example": true,
+  "backend": "mock",
+  "tokenizer": "dummy",
+  "mode": "closed_loop",
+  "stream": true,
+  "measurement_duration_seconds": 3.249477145029232,
+  "traffic": {
+    "offered_requests": 20,
+    "sent_requests": 20,
+    "completed_requests": 20,
+    "successful_requests": 20,
+    "completed_rps": 6.154836334391293
+  },
+  "throughput": {
+    "input_tokens_per_second": 196.95476270052137,
+    "output_tokens_per_second": 49.23869067513034,
+    "total_tokens_per_second": 246.1934533756517
+  },
+  "latency_seconds": {
+    "ttft_p50": 0.5044639409752563,
+    "ttft_p95": 0.5065912308869883,
+    "tpot_p50": 0.020418305066414177,
+    "tpot_p95": 0.02043716816530962,
+    "e2e_p50": 0.6472543290583417,
+    "e2e_p95": 0.6494617680553347
+  },
+  "reliability": {
+    "success_rate": 1.0,
+    "timeout_rate": 0.0,
+    "client_drop_rate": 0.0
+  },
+  "warnings": [
+    "DummyTokenizer is suitable only for tests and MockBackend smoke runs.",
+    "MockBackend results are not evidence of real-model serving performance.",
+    "Tail percentiles from 20 requests are unstable."
+  ]
+}

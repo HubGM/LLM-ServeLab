@@ -1,0 +1,17 @@
+url: http://127.0.0.1:8000/v1/chat/completions
+mode: open_loop
+request_rate: 8
+duration: 60
+max_concurrency: 256
+arrival_distribution: poisson
+workload: synthetic
+input_len: 128
+output_len: 32
+seed: 2026
+stream: true
+tokenizer: dummy
+model_name: mock-llm
+backend_name: mock
+warmup_duration: 10
+token_timestamps: sampled
+max_result_size_mb: 256

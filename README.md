@@ -83,6 +83,90 @@ Metrics:
 curl http://localhost:8000/metrics
 ```
 
+## Benchmark Quick Start
+
+Start the MockBackend server in one shell:
+
+```bash
+conda activate llm-servelab
+cd /lfs1/users/chyan/llm-servelab
+./scripts/run_server.sh
+```
+
+Run the small streaming smoke benchmark in another shell:
+
+```bash
+./scripts/run_mock_benchmark.sh
+```
+
+The script checks `/health` and never starts a background server itself. The
+equivalent command is:
+
+```bash
+python -m benchmark.cli \
+  --config configs/benchmark/mock-smoke.yaml
+```
+
+Closed-loop example:
+
+```bash
+python -m benchmark.cli \
+  --url http://127.0.0.1:8000/v1/chat/completions \
+  --mode closed_loop \
+  --concurrency 16 \
+  --num-requests 100 \
+  --workload synthetic \
+  --input-len 128 \
+  --output-len 32 \
+  --tokenizer dummy \
+  --stream
+```
+
+Open-loop Poisson example:
+
+```bash
+python -m benchmark.cli \
+  --config configs/benchmark/open-loop-poisson.yaml
+```
+
+YAML values are defaults; explicit CLI arguments override them. Available
+workloads are `synthetic`, `shared_prefix`, `multi_turn`, and `jsonl_trace`.
+
+Every run creates a unique directory under `benchmark/results/`:
+
+```text
+benchmark/results/<UTC_TIMESTAMP>-<RANDOM_ID>/
+├── manifest.json
+├── requests.jsonl.gz
+├── summary.json
+└── report.md
+```
+
+Key metrics:
+
+- TTFT: send to first non-empty streamed assistant content.
+- TPOT: post-first-token generation time divided by remaining output tokens.
+- ITL: adjacent streamed token observation intervals.
+- E2E: send to response completion.
+- Goodput: requests that succeed and satisfy every configured SLO.
+
+Non-streaming responses have no measurable TTFT, TPOT, or ITL. Formal model
+benchmarks require the real Hugging Face tokenizer:
+
+```bash
+pip install '.[benchmark]'
+python -m benchmark.cli --tokenizer /path/to/local/tokenizer ...
+```
+
+`DummyTokenizer` and MockBackend are only for test plumbing; their numbers are
+not real model performance. See
+[`docs/BENCHMARK_METHODOLOGY.md`](docs/BENCHMARK_METHODOLOGY.md) for metric and
+validity details.
+
+On this shared server, keep results and model caches under
+`/lfs1/users/chyan`. Do not write benchmark artifacts into Docker writable
+layers or clean shared Docker data. Real result directories are gitignored.
+
 ## Run Tests
 
 ```bash
@@ -98,9 +182,20 @@ llm-servelab/
 ├── pyproject.toml
 ├── requirements.txt
 ├── configs/
-│   └── server.yaml
+│   ├── server.yaml
+│   └── benchmark/
+├── benchmark/
+│   ├── cli.py
+│   ├── runner.py
+│   ├── client.py
+│   ├── workloads.py
+│   ├── metrics.py
+│   └── results/
+├── docs/
+│   └── BENCHMARK_METHODOLOGY.md
 ├── scripts/
-│   └── run_server.sh
+│   ├── run_server.sh
+│   └── run_mock_benchmark.sh
 ├── servelab/
 │   ├── server/
 │   │   ├── app.py

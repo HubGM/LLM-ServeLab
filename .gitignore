@@ -23,7 +23,9 @@ htmlcov/
 logs/
 *.log
 
-benchmark/results/
+benchmark/results/*
+!benchmark/results/.gitkeep
+!benchmark/results/example_summary.json
 outputs/
 checkpoints/
 models/
@@ -36,4 +38,3 @@ wandb/
 dist/
 build/
 *.egg-info/
-
