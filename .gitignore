@@ -25,6 +25,8 @@ logs/
 !runtime/logs/
 runtime/logs/*
 !runtime/logs/.gitkeep
+runtime/configs/*
+!runtime/configs/.gitkeep
 runtime/pids/*
 !runtime/pids/.gitkeep
 runtime/manifests/*

@@ -46,3 +46,35 @@ def test_runner_writes_all_result_files_with_mock_transport(monkeypatch) -> None
             shutil.rmtree(result.run_directory, ignore_errors=True)
 
     asyncio.run(scenario())
+
+
+def test_open_loop_runner_handles_wait_for_timeout(monkeypatch) -> None:
+    async def scenario() -> None:
+        body = (
+            'data: {"choices":[{"delta":{"content":" token"}}]}\n\n'
+            "data: [DONE]\n\n"
+        ).encode()
+        transport = httpx.MockTransport(
+            lambda request: httpx.Response(200, content=body)
+        )
+        monkeypatch.setattr("benchmark.manifest._gpu_summary", lambda: None)
+        monkeypatch.setattr("benchmark.runner.generate_arrival_offsets", lambda **_: [0.001])
+        config = BenchmarkConfig(
+            url="http://test/v1/chat/completions",
+            mode="open_loop",
+            model_name="mock-llm",
+            backend_name="mock",
+            stream=True,
+            workload=WorkloadConfig(input_len=8, output_len=1, seed=12),
+            request_rate=10,
+            max_concurrency=1,
+            num_requests=1,
+            max_result_size_mb=1,
+        )
+        result = await run_benchmark(config, DummyTokenizer(), transport=transport)
+        try:
+            assert result.summary["traffic"]["successful_requests"] == 1
+        finally:
+            shutil.rmtree(result.run_directory, ignore_errors=True)
+
+    asyncio.run(scenario())

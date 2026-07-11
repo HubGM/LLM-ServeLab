@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import os
 import time
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +19,7 @@ from servelab.backends.mock_backend import MockBackend
 from servelab.core.engine import LLMEngine
 from servelab.core.metrics import Metrics
 from servelab.core.scheduler import FCFSScheduler
+from servelab.router import Router
 from servelab.server.schemas import (
     ChatCompletionChoice,
     ChatCompletionRequest,
@@ -25,27 +28,66 @@ from servelab.server.schemas import (
     ChatCompletionUsage,
 )
 from servelab.server.streaming import chat_completion_chunk, sse_done, sse_json
-from servelab.utils.config import AppConfig, load_config
+from servelab.utils.config import AppConfig, WorkerFleetConfig, load_config
 from servelab.utils.logger import configure_logging
 from servelab.workers.base import BaseWorkerClient, WorkerStream
 from servelab.workers.errors import WorkerClientError
+from servelab.workers.health_monitor import WorkerHealthMonitor
+from servelab.workers.registry import WorkerRegistry
 from servelab.workers.sglang_client import SGLangWorkerClient
+
+
+@dataclass(slots=True)
+class _FleetLimiter:
+    maximum: int
+    _active: int = 0
+    _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    async def try_acquire(self) -> bool:
+        async with self._lock:
+            if self._active >= self.maximum:
+                return False
+            self._active += 1
+            return True
+
+    async def release(self) -> None:
+        async with self._lock:
+            self._active = max(0, self._active - 1)
+
+
+@dataclass(slots=True)
+class _FleetRuntime:
+    registry: WorkerRegistry
+    router: Router
+    monitor: WorkerHealthMonitor
+    limiter: _FleetLimiter
 
 
 def create_app(
     config_path: str | Path | None = None,
     config: AppConfig | None = None,
     worker_client: BaseWorkerClient | None = None,
+    fleet_clients: dict[str, BaseWorkerClient] | None = None,
 ) -> FastAPI:
     app_config = config or load_config(config_path)
     configure_logging(app_config.server.log_level)
-    engine, configured_worker = _build_runtime(app_config)
-    worker = worker_client or configured_worker
     gateway_metrics = Metrics()
+    engine, configured_worker, fleet = _build_runtime(
+        app_config,
+        gateway_metrics,
+        worker_client=worker_client,
+        fleet_clients=fleet_clients,
+    )
+    worker = configured_worker
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        if fleet is not None:
+            await fleet.monitor.start()
         yield
+        if fleet is not None:
+            await fleet.monitor.stop()
+            await fleet.registry.aclose()
         if engine is not None:
             await engine.shutdown()
         if worker is not None:
@@ -55,10 +97,15 @@ def create_app(
     app.state.config = app_config
     app.state.engine = engine
     app.state.worker = worker
+    app.state.fleet = fleet
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        if worker is not None:
+        if fleet is not None:
+            if not await fleet.registry.healthy_workers():
+                gateway_metrics.inc_no_healthy_worker()
+                raise HTTPException(status_code=503, detail="No healthy workers available")
+        elif worker is not None:
             try:
                 await worker.health()
             except WorkerClientError:
@@ -73,6 +120,18 @@ def create_app(
 
     @app.get("/v1/models")
     async def list_models() -> Response:
+        if fleet is not None:
+            workers = await fleet.registry.healthy_workers()
+            if not workers:
+                gateway_metrics.inc_no_healthy_worker()
+                raise HTTPException(status_code=503, detail="No healthy workers available")
+            selected = min(workers, key=lambda state: state.worker_id)
+            try:
+                payload = await fleet.registry.get(selected.worker_id).list_models()
+            except WorkerClientError as exc:
+                gateway_metrics.inc_upstream_error(selected.worker_id, exc.error_type)
+                raise HTTPException(status_code=exc.status_code, detail=exc.error_type) from exc
+            return JSONResponse(payload)
         if worker is None:
             return JSONResponse(
                 {
@@ -99,6 +158,13 @@ def create_app(
     async def chat_completions(http_request: Request):
         payload = await _validated_chat_payload(http_request)
         request = ChatCompletionRequest(**payload)
+        if fleet is not None:
+            return await _proxy_fleet_completion(
+                fleet=fleet,
+                metrics=gateway_metrics,
+                payload=payload,
+                request_id=_request_id(http_request),
+            )
         if worker is not None:
             return await _proxy_worker_completion(
                 worker=worker,
@@ -140,20 +206,62 @@ def create_app(
     return app
 
 
-def _build_runtime(config: AppConfig) -> tuple[LLMEngine | None, BaseWorkerClient | None]:
+def _build_runtime(
+    config: AppConfig,
+    metrics: Metrics,
+    *,
+    worker_client: BaseWorkerClient | None,
+    fleet_clients: dict[str, BaseWorkerClient] | None,
+) -> tuple[LLMEngine | None, BaseWorkerClient | None, _FleetRuntime | None]:
     if config.scheduler.type != "fcfs":
         raise ValueError(f"Unsupported scheduler type: {config.scheduler.type}")
 
     if config.backend.type == "sglang_worker":
         if config.worker is None:
             raise ValueError("sglang_worker backend requires a worker configuration")
-        return None, SGLangWorkerClient(config.worker)
+        return None, worker_client or SGLangWorkerClient(config.worker), None
+    if config.backend.type == "worker_fleet":
+        if config.fleet is None:
+            raise ValueError("worker_fleet backend requires a fleet configuration")
+        return None, None, _build_fleet_runtime(config.fleet, metrics, fleet_clients)
     if config.backend.type != "mock":
         raise ValueError(f"Unsupported backend type: {config.backend.type}")
 
     backend = MockBackend(token_delay_ms=config.backend.mock_token_delay_ms)
     scheduler = FCFSScheduler(max_batch_size=config.scheduler.max_batch_size)
-    return LLMEngine(backend=backend, scheduler=scheduler, metrics=Metrics()), None
+    return LLMEngine(backend=backend, scheduler=scheduler, metrics=Metrics()), None, None
+
+
+def _build_fleet_runtime(
+    config: WorkerFleetConfig,
+    metrics: Metrics,
+    supplied_clients: dict[str, BaseWorkerClient] | None,
+) -> _FleetRuntime:
+    supplied_clients = supplied_clients or {}
+    configured_ids = {worker.worker_id for worker in config.workers}
+    unknown_ids = set(supplied_clients) - configured_ids
+    if unknown_ids:
+        raise ValueError(f"Fleet clients have unknown worker IDs: {sorted(unknown_ids)}")
+    entries = [
+        (
+            worker_config,
+            supplied_clients.get(worker_config.worker_id)
+            or SGLangWorkerClient(worker_config),
+        )
+        for worker_config in config.workers
+    ]
+    registry = WorkerRegistry(
+        entries,
+        on_state_change=lambda state: metrics.observe_fleet_worker_state(
+            state.worker_id, state.is_healthy, state.active_requests
+        ),
+    )
+    return _FleetRuntime(
+        registry=registry,
+        router=Router(config.routing_policy),
+        monitor=WorkerHealthMonitor(registry, config.health),
+        limiter=_FleetLimiter(maximum=config.max_gateway_concurrency),
+    )
 
 
 async def _validated_chat_payload(http_request: Request) -> dict[str, Any]:
@@ -238,6 +346,160 @@ async def _forward_worker_stream(
         metrics.finish_upstream(
             worker.worker_id, mode, status, time.perf_counter() - start
         )
+
+
+async def _proxy_fleet_completion(
+    *,
+    fleet: _FleetRuntime,
+    metrics: Metrics,
+    payload: dict[str, Any],
+    request_id: str,
+):
+    if not await fleet.limiter.try_acquire():
+        raise HTTPException(status_code=429, detail="Gateway concurrency limit reached")
+    metrics.inc_gateway_inflight()
+    handed_to_stream = False
+    stream = bool(payload.get("stream", False))
+    mode = "stream" if stream else "non_stream"
+    excluded: set[str] = set()
+    previous_worker_id: str | None = None
+    previous_reason: str | None = None
+    try:
+        for attempt in range(2):
+            selection = await _acquire_fleet_worker(fleet, metrics, payload, excluded)
+            if selection is None:
+                metrics.inc_no_healthy_worker()
+                raise HTTPException(status_code=503, detail="No healthy workers available")
+            worker, worker_id = selection
+            if previous_worker_id is not None and previous_reason is not None:
+                metrics.inc_fleet_failover(previous_worker_id, worker_id, previous_reason)
+            started = time.perf_counter()
+            metrics.start_upstream(worker_id)
+            try:
+                if stream:
+                    upstream_stream = await worker.generate_stream(payload, request_id)
+                    metrics.observe_gateway_overhead(
+                        worker_id, mode, time.perf_counter() - started
+                    )
+                    handed_to_stream = True
+                    return StreamingResponse(
+                        _forward_fleet_stream(
+                            fleet,
+                            metrics,
+                            worker,
+                            worker_id,
+                            upstream_stream,
+                            started,
+                            mode,
+                        ),
+                        media_type="text/event-stream",
+                        headers={"X-Request-ID": upstream_stream.request_id},
+                    )
+
+                response = await worker.generate(payload, request_id)
+                elapsed = time.perf_counter() - started
+                await _finish_fleet_attempt(
+                    fleet, metrics, worker_id, succeeded=True, latency_seconds=elapsed, mode=mode
+                )
+                metrics.observe_gateway_overhead(worker_id, mode, elapsed)
+                return JSONResponse(
+                    response.payload, headers={"X-Request-ID": response.request_id}
+                )
+            except WorkerClientError as exc:
+                elapsed = time.perf_counter() - started
+                await _finish_fleet_attempt(
+                    fleet, metrics, worker_id, succeeded=False, latency_seconds=elapsed, mode=mode
+                )
+                metrics.inc_upstream_error(worker_id, exc.error_type)
+                excluded.add(worker_id)
+                previous_worker_id = worker_id
+                previous_reason = exc.error_type
+                if attempt == 1:
+                    raise HTTPException(status_code=exc.status_code, detail=exc.error_type) from exc
+        raise HTTPException(status_code=503, detail="No healthy workers available")
+    finally:
+        if not handed_to_stream:
+            await fleet.limiter.release()
+            metrics.dec_gateway_inflight()
+
+
+async def _acquire_fleet_worker(
+    fleet: _FleetRuntime,
+    metrics: Metrics,
+    payload: dict[str, Any],
+    excluded: set[str],
+) -> tuple[BaseWorkerClient, str] | None:
+    while True:
+        candidates = await fleet.registry.healthy_workers(excluded)
+        if not candidates:
+            return None
+        decision = fleet.router.select_worker(payload, candidates)
+        state = await fleet.registry.acquire(decision.selected_worker_id)
+        if state is not None:
+            metrics.observe_routing_decision(
+                decision.policy, state.worker_id, "selected"
+            )
+            return fleet.registry.get(state.worker_id), state.worker_id
+        excluded.add(decision.selected_worker_id)
+        metrics.observe_routing_decision(
+            decision.policy, decision.selected_worker_id, "acquire_race"
+        )
+
+
+async def _finish_fleet_attempt(
+    fleet: _FleetRuntime,
+    metrics: Metrics,
+    worker_id: str,
+    *,
+    succeeded: bool,
+    latency_seconds: float,
+    mode: str,
+) -> None:
+    state = await fleet.registry.release(
+        worker_id, succeeded=succeeded, latency_seconds=latency_seconds
+    )
+    status = "success" if succeeded else "error"
+    metrics.finish_upstream(worker_id, mode, status, latency_seconds)
+    metrics.observe_fleet_worker_completion(worker_id, status, latency_seconds)
+    metrics.observe_fleet_worker_state(
+        state.worker_id, state.is_healthy, state.active_requests
+    )
+
+
+async def _forward_fleet_stream(
+    fleet: _FleetRuntime,
+    metrics: Metrics,
+    worker: BaseWorkerClient,
+    worker_id: str,
+    upstream_stream: WorkerStream,
+    started: float,
+    mode: str,
+):
+    succeeded = True
+    try:
+        async for chunk in upstream_stream.iter_bytes():
+            yield chunk
+    except WorkerClientError as exc:
+        succeeded = False
+        metrics.inc_upstream_error(worker_id, exc.error_type)
+        raise
+    except Exception:
+        succeeded = False
+        metrics.inc_upstream_error(worker_id, "stream_interrupted")
+        raise
+    finally:
+        await upstream_stream.aclose()
+        elapsed = time.perf_counter() - started
+        await _finish_fleet_attempt(
+            fleet,
+            metrics,
+            worker_id,
+            succeeded=succeeded,
+            latency_seconds=elapsed,
+            mode=mode,
+        )
+        await fleet.limiter.release()
+        metrics.dec_gateway_inflight()
 
 
 async def _stream_chat(engine: LLMEngine, request: ChatCompletionRequest):

@@ -67,6 +67,52 @@ WORKER_HEALTH = Gauge(
     ["worker_id"],
 )
 
+ROUTING_DECISIONS_TOTAL = Counter(
+    "servelab_routing_decisions_total",
+    "Worker-routing decisions made by the ServeLab gateway.",
+    ["policy", "worker_id", "outcome"],
+)
+
+FLEET_WORKER_ACTIVE_REQUESTS = Gauge(
+    "servelab_worker_active_requests",
+    "Active gateway-owned requests per fleet worker.",
+    ["worker_id"],
+)
+
+FLEET_WORKER_HEALTH = Gauge(
+    "servelab_worker_health",
+    "Fleet worker health state (1 healthy, 0 otherwise).",
+    ["worker_id"],
+)
+
+FLEET_WORKER_REQUEST_LATENCY_SECONDS = Histogram(
+    "servelab_worker_request_latency_seconds",
+    "Gateway-observed request lifetime per fleet worker.",
+    ["worker_id"],
+)
+
+FLEET_WORKER_REQUESTS_TOTAL = Counter(
+    "servelab_worker_requests_total",
+    "Completed gateway-owned worker requests.",
+    ["worker_id", "status"],
+)
+
+FLEET_WORKER_FAILOVERS_TOTAL = Counter(
+    "servelab_worker_failovers_total",
+    "Pre-output failovers between healthy fleet workers.",
+    ["from_worker", "to_worker", "reason"],
+)
+
+NO_HEALTHY_WORKER_TOTAL = Counter(
+    "servelab_no_healthy_worker_total",
+    "Requests rejected because no fleet worker was healthy.",
+)
+
+GATEWAY_INFLIGHT_REQUESTS = Gauge(
+    "servelab_gateway_inflight_requests",
+    "Fleet Gateway requests currently holding a concurrency slot.",
+)
+
 
 class Metrics:
     def set_queue_size(self, size: int) -> None:
@@ -117,3 +163,42 @@ class Metrics:
         GATEWAY_UPSTREAM_ERRORS_TOTAL.labels(
             worker_id=worker_id, error_type=error_type
         ).inc()
+
+    def observe_routing_decision(
+        self, policy: str, worker_id: str, outcome: str
+    ) -> None:
+        ROUTING_DECISIONS_TOTAL.labels(
+            policy=policy, worker_id=worker_id, outcome=outcome
+        ).inc()
+
+    def observe_fleet_worker_state(
+        self, worker_id: str, healthy: bool, active_requests: int
+    ) -> None:
+        FLEET_WORKER_HEALTH.labels(worker_id=worker_id).set(1 if healthy else 0)
+        FLEET_WORKER_ACTIVE_REQUESTS.labels(worker_id=worker_id).set(active_requests)
+
+    def observe_fleet_worker_completion(
+        self, worker_id: str, status: str, latency_seconds: float
+    ) -> None:
+        FLEET_WORKER_REQUESTS_TOTAL.labels(worker_id=worker_id, status=status).inc()
+        FLEET_WORKER_REQUEST_LATENCY_SECONDS.labels(worker_id=worker_id).observe(
+            latency_seconds
+        )
+
+    def inc_fleet_failover(
+        self, from_worker: str, to_worker: str, reason: str
+    ) -> None:
+        FLEET_WORKER_FAILOVERS_TOTAL.labels(
+            from_worker=from_worker,
+            to_worker=to_worker,
+            reason=reason,
+        ).inc()
+
+    def inc_no_healthy_worker(self) -> None:
+        NO_HEALTHY_WORKER_TOTAL.inc()
+
+    def inc_gateway_inflight(self) -> None:
+        GATEWAY_INFLIGHT_REQUESTS.inc()
+
+    def dec_gateway_inflight(self) -> None:
+        GATEWAY_INFLIGHT_REQUESTS.dec()

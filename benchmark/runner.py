@@ -279,7 +279,7 @@ async def _run_open_loop(
                 await asyncio.wait_for(stop_event.wait(), timeout=delay)
                 if stop_event.is_set():
                     break
-            except TimeoutError:
+            except asyncio.TimeoutError:
                 pass
         await collect_finished()
         item = generator.next_item(index)

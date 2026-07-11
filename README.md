@@ -228,6 +228,46 @@ scripts/stop_servelab_worker.sh --container-name llm-servelab-sglang-single
 Do not stop or enter `mini-sgl-dev` or `miles-container`, do not modify
 `miles-img:latest`, and do not run Docker cleanup commands on this shared host.
 
+## Two-Worker Fleet Baseline
+
+Prompt 3B creates two independent, project-labelled SGLang Workers and routes
+only between HEALTHY workers. GPU IDs must be confirmed idle and in the same
+NUMA group immediately before launch. The default baseline uses GPU 0 and GPU
+1, host ports 18310/18311, and Gateway port 18081.
+
+```bash
+scripts/launch_sglang_worker_fleet.sh \
+  --image-id sha256:6e0b9f24bcf75cbe3ea72f22340eb9e85838220f3453a9044f419120e5ce79c6 \
+  --model-path /lfs1/users/chyan/models/Qwen3-8B \
+  --gpu-ids 0,1 \
+  --base-port 18310
+
+python -m servelab.server.app --config configs/server-sglang-two-workers.yaml
+```
+
+`configs/server-sglang-two-workers.yaml` selects `round_robin`; use
+`configs/server-sglang-two-workers-least-active.yaml` for the matched
+`least_active` alternative, then restart only the Gateway. Benchmark with the
+existing offline tokenizer runtime:
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
+  conda run -n miles-dev python -m benchmark.cli \
+  --config configs/benchmark/sglang-fleet-round-robin.yaml
+```
+
+Use `sglang-fleet-least-active.yaml`, `sglang-fleet-mixed.yaml`, and
+`sglang-fleet-poisson.yaml` for the other baseline workloads. Stop only the
+two verified Prompt 3B Workers when the experiment ends:
+
+```bash
+scripts/stop_servelab_worker_fleet.sh
+```
+
+See [`docs/ROUTER_DESIGN.md`](docs/ROUTER_DESIGN.md) and
+[`docs/TWO_WORKER_BASELINE.md`](docs/TWO_WORKER_BASELINE.md) for routing,
+metrics, safety, and interpretation limits.
+
 ## Run Tests
 
 ```bash

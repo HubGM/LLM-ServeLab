@@ -26,6 +26,7 @@ class BackendConfig:
     type: str = "mock"
     mock_token_delay_ms: int = 20
     worker_config: str | None = None
+    worker_config_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,23 @@ class WorkerConfig:
     model: str
     timeout_seconds: float = 120.0
     health_interval_seconds: float = 5.0
+    gpu_id: int | None = None
+
+
+@dataclass(frozen=True)
+class HealthCheckConfig:
+    interval_seconds: float = 2.0
+    timeout_seconds: float = 1.0
+    failure_threshold: int = 3
+    recovery_threshold: int = 2
+
+
+@dataclass(frozen=True)
+class WorkerFleetConfig:
+    workers: tuple[WorkerConfig, ...]
+    health: HealthCheckConfig = HealthCheckConfig()
+    routing_policy: str = "round_robin"
+    max_gateway_concurrency: int = 256
 
 
 @dataclass(frozen=True)
@@ -44,6 +62,7 @@ class AppConfig:
     scheduler: SchedulerConfig = SchedulerConfig()
     backend: BackendConfig = BackendConfig()
     worker: WorkerConfig | None = None
+    fleet: WorkerFleetConfig | None = None
 
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -60,6 +79,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "type": BackendConfig.type,
         "mock_token_delay_ms": BackendConfig.mock_token_delay_ms,
         "worker_config": BackendConfig.worker_config,
+        "worker_config_path": BackendConfig.worker_config_path,
     },
 }
 
@@ -74,14 +94,16 @@ def load_config(path: str | Path | None = None) -> AppConfig:
         data = _deep_merge(DEFAULT_CONFIG, file_data)
 
     config = config_from_dict(data)
-    if config.backend.type != "sglang_worker":
+    if config.backend.type not in {"sglang_worker", "worker_fleet"}:
         return config
 
-    worker_path = config.backend.worker_config
+    worker_path = config.backend.worker_config_path or config.backend.worker_config
     if not worker_path:
-        raise ValueError("sglang_worker backend requires backend.worker_config")
+        raise ValueError(f"{config.backend.type} backend requires a worker config path")
     resolved_worker_path = _resolve_worker_path(Path(worker_path), config_path)
-    return replace(config, worker=load_worker_config(resolved_worker_path))
+    if config.backend.type == "sglang_worker":
+        return replace(config, worker=load_worker_config(resolved_worker_path))
+    return replace(config, fleet=load_worker_fleet_config(resolved_worker_path))
 
 
 def config_from_dict(data: dict[str, Any]) -> AppConfig:
@@ -113,6 +135,11 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
                 if backend_data.get("worker_config") is not None
                 else None
             ),
+            worker_config_path=(
+                str(backend_data["worker_config_path"])
+                if backend_data.get("worker_config_path") is not None
+                else None
+            ),
         ),
         worker=_worker_config_from_mapping(data.get("worker")),
     )
@@ -125,6 +152,54 @@ def load_worker_config(path: str | Path) -> WorkerConfig:
     with worker_path.open("r", encoding="utf-8") as file:
         payload = yaml.safe_load(file) or {}
     return _worker_config_from_mapping(payload) or _missing_worker_config(worker_path)
+
+
+def load_worker_fleet_config(path: str | Path) -> WorkerFleetConfig:
+    fleet_path = Path(path)
+    if not fleet_path.is_file():
+        raise ValueError(f"Worker fleet config does not exist: {fleet_path}")
+    with fleet_path.open("r", encoding="utf-8") as file:
+        payload = yaml.safe_load(file) or {}
+    if not isinstance(payload, dict):
+        raise ValueError("Worker fleet configuration must be a mapping")
+    worker_payloads = payload.get("workers")
+    if not isinstance(worker_payloads, list) or len(worker_payloads) < 2:
+        raise ValueError("Worker fleet config requires at least two workers")
+    workers = tuple(_worker_config_from_mapping(item) for item in worker_payloads)
+    if any(worker is None for worker in workers):
+        raise ValueError("Worker fleet entries cannot be empty")
+    typed_workers = tuple(worker for worker in workers if worker is not None)
+    ids = [worker.worker_id for worker in typed_workers]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Worker fleet IDs must be unique")
+    health_data = payload.get("health", {})
+    if not isinstance(health_data, dict):
+        raise ValueError("Worker fleet health configuration must be a mapping")
+    health = HealthCheckConfig(
+        interval_seconds=float(health_data.get("interval_seconds", 2.0)),
+        timeout_seconds=float(health_data.get("timeout_seconds", 1.0)),
+        failure_threshold=int(health_data.get("failure_threshold", 3)),
+        recovery_threshold=int(health_data.get("recovery_threshold", 2)),
+    )
+    if health.interval_seconds <= 0 or health.timeout_seconds <= 0:
+        raise ValueError("Worker fleet health intervals must be greater than 0")
+    if health.failure_threshold <= 0 or health.recovery_threshold <= 0:
+        raise ValueError("Worker fleet health thresholds must be greater than 0")
+    routing_data = payload.get("routing", {})
+    if not isinstance(routing_data, dict):
+        raise ValueError("Worker fleet routing configuration must be a mapping")
+    policy = str(routing_data.get("policy", "round_robin")).lower()
+    if policy not in {"round_robin", "least_active"}:
+        raise ValueError(f"Unsupported fleet routing policy: {policy}")
+    max_gateway_concurrency = int(payload.get("max_gateway_concurrency", 256))
+    if max_gateway_concurrency <= 0:
+        raise ValueError("max_gateway_concurrency must be greater than 0")
+    return WorkerFleetConfig(
+        workers=typed_workers,
+        health=health,
+        routing_policy=policy,
+        max_gateway_concurrency=max_gateway_concurrency,
+    )
 
 
 def _worker_config_from_mapping(data: Any) -> WorkerConfig | None:
@@ -143,6 +218,7 @@ def _worker_config_from_mapping(data: Any) -> WorkerConfig | None:
         model=str(data["model"]),
         timeout_seconds=float(data.get("timeout_seconds", 120.0)),
         health_interval_seconds=float(data.get("health_interval_seconds", 5.0)),
+        gpu_id=(int(data["gpu_id"]) if data.get("gpu_id") is not None else None),
     )
 
 

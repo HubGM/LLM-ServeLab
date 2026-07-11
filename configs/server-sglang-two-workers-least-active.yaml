@@ -1,0 +1,12 @@
+server:
+  host: "127.0.0.1"
+  port: 18081
+  log_level: "info"
+
+scheduler:
+  type: "fcfs"
+  max_batch_size: 1
+
+backend:
+  type: worker_fleet
+  worker_config_path: configs/workers/sglang-two-workers-least-active.yaml

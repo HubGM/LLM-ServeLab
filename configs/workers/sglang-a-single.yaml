@@ -1,0 +1,7 @@
+worker_id: sglang-a
+backend: sglang
+base_url: http://127.0.0.1:18310
+model: /models/model
+gpu_id: 0
+timeout_seconds: 120
+health_interval_seconds: 5
