@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +25,17 @@ class SchedulerConfig:
 class BackendConfig:
     type: str = "mock"
     mock_token_delay_ms: int = 20
+    worker_config: str | None = None
+
+
+@dataclass(frozen=True)
+class WorkerConfig:
+    worker_id: str
+    backend: str
+    base_url: str
+    model: str
+    timeout_seconds: float = 120.0
+    health_interval_seconds: float = 5.0
 
 
 @dataclass(frozen=True)
@@ -32,6 +43,7 @@ class AppConfig:
     server: ServerConfig = ServerConfig()
     scheduler: SchedulerConfig = SchedulerConfig()
     backend: BackendConfig = BackendConfig()
+    worker: WorkerConfig | None = None
 
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -47,6 +59,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "backend": {
         "type": BackendConfig.type,
         "mock_token_delay_ms": BackendConfig.mock_token_delay_ms,
+        "worker_config": BackendConfig.worker_config,
     },
 }
 
@@ -60,7 +73,15 @@ def load_config(path: str | Path | None = None) -> AppConfig:
             file_data = yaml.safe_load(f) or {}
         data = _deep_merge(DEFAULT_CONFIG, file_data)
 
-    return config_from_dict(data)
+    config = config_from_dict(data)
+    if config.backend.type != "sglang_worker":
+        return config
+
+    worker_path = config.backend.worker_config
+    if not worker_path:
+        raise ValueError("sglang_worker backend requires backend.worker_config")
+    resolved_worker_path = _resolve_worker_path(Path(worker_path), config_path)
+    return replace(config, worker=load_worker_config(resolved_worker_path))
 
 
 def config_from_dict(data: dict[str, Any]) -> AppConfig:
@@ -87,8 +108,55 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
                     "mock_token_delay_ms", BackendConfig.mock_token_delay_ms
                 )
             ),
+            worker_config=(
+                str(backend_data["worker_config"])
+                if backend_data.get("worker_config") is not None
+                else None
+            ),
         ),
+        worker=_worker_config_from_mapping(data.get("worker")),
     )
+
+
+def load_worker_config(path: str | Path) -> WorkerConfig:
+    worker_path = Path(path)
+    if not worker_path.is_file():
+        raise ValueError(f"Worker config does not exist: {worker_path}")
+    with worker_path.open("r", encoding="utf-8") as file:
+        payload = yaml.safe_load(file) or {}
+    return _worker_config_from_mapping(payload) or _missing_worker_config(worker_path)
+
+
+def _worker_config_from_mapping(data: Any) -> WorkerConfig | None:
+    if data is None:
+        return None
+    if not isinstance(data, dict):
+        raise ValueError("Worker configuration must be a mapping")
+    required = ("worker_id", "backend", "base_url", "model")
+    missing = [key for key in required if not data.get(key)]
+    if missing:
+        raise ValueError(f"Worker config missing required field(s): {', '.join(missing)}")
+    return WorkerConfig(
+        worker_id=str(data["worker_id"]),
+        backend=str(data["backend"]).lower(),
+        base_url=str(data["base_url"]).rstrip("/"),
+        model=str(data["model"]),
+        timeout_seconds=float(data.get("timeout_seconds", 120.0)),
+        health_interval_seconds=float(data.get("health_interval_seconds", 5.0)),
+    )
+
+
+def _missing_worker_config(path: Path) -> WorkerConfig:
+    raise ValueError(f"Worker config is empty: {path}")
+
+
+def _resolve_worker_path(worker_path: Path, server_config_path: Path) -> Path:
+    if worker_path.is_absolute():
+        return worker_path
+    relative_to_server = server_config_path.parent / worker_path
+    if relative_to_server.is_file():
+        return relative_to_server
+    return worker_path
 
 
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
@@ -105,4 +173,3 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
         else:
             merged[key] = value
     return merged
-

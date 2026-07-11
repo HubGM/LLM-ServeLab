@@ -4,7 +4,7 @@ import gzip
 import json
 import os
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ from benchmark.records import RequestRecord, TokenTimestampPolicy
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RESULTS_ROOT = PROJECT_ROOT / "benchmark" / "results"
 RESULTS_ROOT = Path(os.environ.get("SERVELAB_RESULTS_DIR", DEFAULT_RESULTS_ROOT))
+UTC = getattr(datetime, "UTC", timezone.utc)
 
 
 def create_run_id(now: datetime | None = None) -> str:

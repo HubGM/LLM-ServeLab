@@ -49,6 +49,7 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
     parser.add_argument("--tokenizer")
     parser.add_argument("--model-name")
     parser.add_argument("--backend-name")
+    parser.add_argument("--temperature", type=float)
     parser.add_argument("--stream", dest="stream", action="store_true")
     parser.add_argument("--no-stream", dest="stream", action="store_false")
     parser.add_argument("--timeout-seconds", type=float)
@@ -85,6 +86,7 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
         tokenizer="dummy",
         model_name="mock-llm",
         backend_name="mock",
+        temperature=None,
         stream=False,
         timeout_seconds=60.0,
         warmup_requests=0,
@@ -149,6 +151,7 @@ def config_from_args(args: argparse.Namespace) -> BenchmarkConfig:
         mode=args.mode,
         model_name=args.model_name,
         backend_name=args.backend_name,
+        temperature=args.temperature,
         stream=args.stream,
         workload=workload,
         concurrency=args.concurrency,

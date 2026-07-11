@@ -38,6 +38,7 @@ class BenchmarkConfig:
     backend_name: str
     stream: bool
     workload: WorkloadConfig
+    temperature: float | None = None
     concurrency: int = 1
     max_concurrency: int = 256
     num_requests: int | None = None
@@ -130,6 +131,7 @@ async def run_benchmark(
             url=config.url,
             model_name=config.model_name,
             stream=config.stream,
+            temperature=config.temperature,
             timeout_seconds=config.timeout_seconds,
             max_connections=max(config.concurrency, config.max_concurrency),
         ),

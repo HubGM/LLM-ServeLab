@@ -167,6 +167,67 @@ On this shared server, keep results and model caches under
 `/lfs1/users/chyan`. Do not write benchmark artifacts into Docker writable
 layers or clean shared Docker data. Real result directories are gitignored.
 
+## Single SGLang Worker Baseline
+
+Prompt 3A supports one explicitly configured SGLang worker behind the Gateway.
+It is a correctness and forwarding baseline, not multi-worker routing. The
+worker uses the local `miles-img:latest` image only after the launcher verifies
+its exact image ID; that mutable tag is not a reproducible release identity.
+
+The launcher never touches existing containers. It creates only a
+`llm-servelab-` container with `LLM-ServeLab`, `chyan`, and `prompt-3a` labels,
+binds the selected model read-only, exposes the worker only on loopback, and
+limits Docker logs. Confirm an approved idle GPU and a complete local model
+before running it:
+
+```bash
+cd /lfs1/users/chyan/llm-servelab
+scripts/launch_sglang_worker.sh \
+  --image-id sha256:6e0b9f24bcf75cbe3ea72f22340eb9e85838220f3453a9044f419120e5ce79c6 \
+  --gpu-id 0 \
+  --model-path /lfs1/users/chyan/models/Qwen3-8B
+
+scripts/check_worker_readiness.sh --url http://127.0.0.1:18300
+```
+
+Start the Gateway in a second shell with the single-worker configuration:
+
+```bash
+conda activate llm-servelab
+python -m servelab.server.app --config configs/server-sglang-single.yaml
+```
+
+Run matched direct and Gateway smoke benchmarks with the real local tokenizer.
+Prompt 3A does not install packages. On this host, it uses the existing
+user-owned `miles-dev` tokenizer runtime in offline mode:
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
+  conda run -n miles-dev python -m benchmark.cli \
+  --config configs/benchmark/sglang-direct-smoke.yaml --concurrency 1
+
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
+  conda run -n miles-dev python -m benchmark.cli \
+  --config configs/benchmark/sglang-gateway-smoke.yaml --concurrency 1
+```
+
+Repeat each command with `--concurrency 2` and `--concurrency 4`. Compare the
+two reports rather than interpreting either small run as a performance result.
+Gateway-specific protocol and metric behavior is documented in
+[`docs/WORKER_PROTOCOL.md`](docs/WORKER_PROTOCOL.md); the baseline record and
+shared-server constraints are in
+[`docs/REAL_WORKER_BASELINE.md`](docs/REAL_WORKER_BASELINE.md).
+
+After the experiment, only stop the project-created worker through its
+label-checking script:
+
+```bash
+scripts/stop_servelab_worker.sh --container-name llm-servelab-sglang-single
+```
+
+Do not stop or enter `mini-sgl-dev` or `miles-container`, do not modify
+`miles-img:latest`, and do not run Docker cleanup commands on this shared host.
+
 ## Run Tests
 
 ```bash
@@ -183,7 +244,8 @@ llm-servelab/
 ├── requirements.txt
 ├── configs/
 │   ├── server.yaml
-│   └── benchmark/
+│   ├── benchmark/
+│   └── workers/
 ├── benchmark/
 │   ├── cli.py
 │   ├── runner.py
@@ -192,10 +254,17 @@ llm-servelab/
 │   ├── metrics.py
 │   └── results/
 ├── docs/
-│   └── BENCHMARK_METHODOLOGY.md
+│   ├── BENCHMARK_METHODOLOGY.md
+│   ├── REAL_WORKER_BASELINE.md
+│   └── WORKER_PROTOCOL.md
 ├── scripts/
 │   ├── run_server.sh
 │   └── run_mock_benchmark.sh
+├── runtime/
+│   ├── configs/
+│   ├── logs/
+│   ├── manifests/
+│   └── pids/
 ├── servelab/
 │   ├── server/
 │   │   ├── app.py
@@ -210,8 +279,11 @@ llm-servelab/
 │   ├── backends/
 │   │   ├── base.py
 │   │   └── mock_backend.py
-│   └── utils/
+│   ├── utils/
 │       ├── config.py
 │       └── logger.py
+│   └── workers/
+│       ├── base.py
+│       └── sglang_client.py
 └── tests/
 ```

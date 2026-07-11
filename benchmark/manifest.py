@@ -7,12 +7,15 @@ import platform
 import socket
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from benchmark.storage import disk_snapshot
+
+
+UTC = getattr(datetime, "UTC", timezone.utc)
 
 
 _SENSITIVE_KEYS = {

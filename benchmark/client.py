@@ -17,6 +17,7 @@ class HTTPClientConfig:
     url: str
     model_name: str
     stream: bool
+    temperature: float | None = None
     timeout_seconds: float = 60.0
     max_connections: int = 256
 
@@ -78,6 +79,8 @@ class BenchmarkHTTPClient:
             "max_tokens": item.expected_output_tokens,
             "stream": self.config.stream,
         }
+        if self.config.temperature is not None:
+            payload["temperature"] = self.config.temperature
         record.actual_send_time = self.clock()
         output_text = ""
         try:

@@ -1,0 +1,7 @@
+# One explicit upstream worker. This file intentionally does not enable routing.
+worker_id: sglang-single
+backend: sglang
+base_url: http://127.0.0.1:18300
+model: /models/model
+timeout_seconds: 120
+health_interval_seconds: 5

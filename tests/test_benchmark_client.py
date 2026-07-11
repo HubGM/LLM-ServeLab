@@ -84,6 +84,38 @@ def test_non_streaming_client_leaves_ttft_and_tpot_null() -> None:
     asyncio.run(scenario())
 
 
+def test_client_forwards_configured_temperature() -> None:
+    async def scenario() -> None:
+        seen_temperature: float | None = None
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            nonlocal seen_temperature
+            seen_temperature = json.loads(request.content)["temperature"]
+            return httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": "ok"}}]},
+            )
+
+        client = BenchmarkHTTPClient(
+            HTTPClientConfig(
+                url="http://test/v1/chat/completions",
+                model_name="mock",
+                stream=False,
+                temperature=0.0,
+            ),
+            DummyTokenizer(),
+            transport=httpx.MockTransport(handler),
+        )
+        try:
+            record = await client.send(item(), mode="closed_loop", scheduled_time=0.0)
+        finally:
+            await client.aclose()
+        assert record.successful
+        assert seen_temperature == 0.0
+
+    asyncio.run(scenario())
+
+
 def test_http_errors_do_not_crash_other_requests() -> None:
     async def scenario() -> None:
         def handler(request: httpx.Request) -> httpx.Response:
