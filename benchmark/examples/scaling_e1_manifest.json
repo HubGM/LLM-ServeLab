@@ -1,0 +1,27 @@
+{
+  "experiment": "prompt-3cr-e1",
+  "classification": "PRELIMINARY_SINGLE_REPEAT",
+  "workload_config": "configs/benchmark/sglang-3c-fixed.yaml",
+  "single_saturation_rps": 12,
+  "saturation_definition": "highest pilot load before the E2E/SLO goodput knee",
+  "load_points_rps": {
+    "L1": 8,
+    "L2": 12,
+    "L3": 20
+  },
+  "load_point_order": [
+    "L2",
+    "L3",
+    "L1"
+  ],
+  "repeats": 1,
+  "warmup_seconds": 5,
+  "measurement_seconds": 20,
+  "drain_timeout_seconds": 90,
+  "paths": [
+    "single-direct",
+    "single-gateway",
+    "dual-round-robin",
+    "dual-least-active"
+  ]
+}
