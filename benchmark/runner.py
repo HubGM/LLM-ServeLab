@@ -26,6 +26,7 @@ from benchmark.storage import (
     validate_results_root,
 )
 from benchmark.tokenizer import BaseTokenizerAdapter, tokenizer_metadata
+from benchmark.validity import evaluate_validity
 from benchmark.workloads import WorkloadConfig, build_workload_generator
 
 
@@ -51,6 +52,7 @@ class BenchmarkConfig:
     warmup_duration: float = 0.0
     stabilization_seconds: float = 0.2
     timeout_seconds: float = 60.0
+    drain_timeout_seconds: float = 60.0
     token_timestamps: TokenTimestampPolicy = "sampled"
     max_result_size_mb: float = 256.0
     slo: SLOConfig = SLOConfig()
@@ -97,6 +99,8 @@ class BenchmarkConfig:
             raise ValueError("max_result_size_mb must be greater than 0")
         if self.observation_interval_seconds <= 0:
             raise ValueError("observation_interval_seconds must be greater than 0")
+        if self.drain_timeout_seconds <= 0:
+            raise ValueError("drain_timeout_seconds must be greater than 0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,7 +176,7 @@ async def run_benchmark(
                 config, generator, client, stop_event
             )
         measurement_end = time.monotonic()
-        duration = max(0.0, measurement_end - measurement_start)
+        duration = config.duration or max(0.0, measurement_end - measurement_start)
 
         for record in records:
             storage.request_writer.write(record, config.token_timestamps)
@@ -190,6 +194,10 @@ async def run_benchmark(
             "detail_truncated": storage.request_writer.detail_truncated,
             "max_result_size_mb": config.max_result_size_mb,
         }
+        summary["validity"] = evaluate_validity(
+            summary,
+            closed_loop_concurrency=config.concurrency if config.mode == "closed_loop" else None,
+        )
         observation = await observer.stop()
         observation["gpu_samples_file"] = "gpu_gateway_samples.json.gz"
         summary["observability"] = observation
@@ -286,12 +294,12 @@ async def _run_open_loop(
     )
     start = time.monotonic()
     records: list[RequestRecord] = []
-    active: set[asyncio.Task[RequestRecord]] = set()
+    active: dict[asyncio.Task[RequestRecord], WorkloadItem] = {}
 
     async def collect_finished() -> None:
         finished = {task for task in active if task.done()}
         for task in finished:
-            active.remove(task)
+            active.pop(task)
             records.append(await task)
 
     for index, offset in enumerate(offsets):
@@ -312,17 +320,42 @@ async def _run_open_loop(
             dropped = _dropped_record(item, config.mode, target)
             records.append(dropped)
             continue
-        active.add(
-            asyncio.create_task(
-                client.send(item, mode=config.mode, scheduled_time=target)
-            )
-        )
+        task = asyncio.create_task(client.send(item, mode=config.mode, scheduled_time=target))
+        active[task] = item
     if active:
-        records.extend(await asyncio.gather(*active))
+        done, pending = await asyncio.wait(active, timeout=config.drain_timeout_seconds)
+        for task in done:
+            records.append(await task)
+        for task in pending:
+            task.cancel()
+        if pending:
+            cancelled = await asyncio.gather(*pending, return_exceptions=True)
+            for item, value in zip((active[task] for task in pending), cancelled):
+                if isinstance(value, RequestRecord):
+                    value.drain_timed_out = True
+                    value.error_type = "drain_timeout"
+                    value.response_completed = False
+                    value.finalize()
+                    records.append(value)
+                else:
+                    records.append(_drain_timeout_record(item, config.mode, time.monotonic()))
     offered_duration = config.duration
     if offered_duration is None and offsets:
         offered_duration = max(offsets[-1], 1.0 / config.request_rate)
     return records, offered_duration
+
+
+def _drain_timeout_record(item: WorkloadItem, mode: str, now: float) -> RequestRecord:
+    record = _dropped_record(item, mode, now)
+    record.client_dropped = False
+    record.drain_timed_out = True
+    record.cancelled = True
+    record.cancellation_time = now
+    record.error_type = "drain_timeout"
+    record.error_message = "Request exceeded the per-run drain deadline"
+    record.end_time = now
+    record.finalize()
+    return record
 
 
 def _dropped_record(item: WorkloadItem, mode: str, scheduled: float) -> RequestRecord:

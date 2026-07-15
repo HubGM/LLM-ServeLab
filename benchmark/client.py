@@ -112,6 +112,7 @@ class BenchmarkHTTPClient:
             record.error_message = safe_error_summary(exc)
         except asyncio.CancelledError:
             record.cancelled = True
+            record.cancellation_time = self.clock()
             record.error_type = "cancelled"
             record.error_message = "Request cancelled during graceful shutdown"
         except httpx.HTTPError as exc:
@@ -152,6 +153,9 @@ class BenchmarkHTTPClient:
         if not saw_done and record.error_type is None:
             record.error_type = "upstream_disconnect"
             record.error_message = "Streaming response ended before data: [DONE]"
+        if saw_done:
+            record.done_event_time = self.clock()
+            record.response_completed = True
         if record.malformed_sse_count and record.error_type is None:
             record.error_type = "malformed_sse"
             record.error_message = (
@@ -177,6 +181,7 @@ class BenchmarkHTTPClient:
         timestamp = self.clock()
         if record.first_token_time is None:
             record.first_token_time = timestamp
+        record.final_content_time = timestamp
         output += content
         current_tokens = self.tokenizer.count_text(output)
         new_tokens = max(1, current_tokens - previous_tokens)
@@ -199,4 +204,5 @@ class BenchmarkHTTPClient:
         message = choice.get("message")
         if not isinstance(message, dict) or not isinstance(message.get("content"), str):
             raise ValueError("Non-streaming response has no assistant content")
+        record.response_completed = True
         return message["content"]

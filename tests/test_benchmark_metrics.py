@@ -25,10 +25,12 @@ def make_stream_record(
         first_token_time=first,
         end_time=end,
         token_timestamps=[first, 1.35, end],
+        done_event_time=end,
         http_status=status,
         input_tokens=8,
         expected_output_tokens=output_tokens,
         actual_output_tokens=output_tokens,
+        response_completed=True,
     )
     record.finalize()
     return record
@@ -54,6 +56,7 @@ def test_non_stream_does_not_invent_ttft_or_tpot() -> None:
         end_time=2.0,
         http_status=200,
         actual_output_tokens=8,
+        response_completed=True,
     )
     record.finalize()
     assert record.ttft is None
@@ -92,9 +95,10 @@ def test_non_stream_slo_is_unevaluable_not_passing() -> None:
         scheduled_time=0.0,
         actual_send_time=0.0,
         end_time=1.0,
-        http_status=200,
-        actual_output_tokens=2,
-    )
+            http_status=200,
+            actual_output_tokens=2,
+            response_completed=True,
+        )
     record.finalize()
     evaluation = evaluate_slo(record, SLOConfig(ttft_seconds=0.1))
     assert not evaluation.good

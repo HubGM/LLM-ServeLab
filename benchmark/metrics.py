@@ -49,7 +49,8 @@ def summarize_records(
 ) -> dict[str, Any]:
     offered = len(records)
     sent = [record for record in records if record.actual_send_time is not None]
-    completed = [record for record in sent if record.end_time is not None]
+    accepted = [record for record in records if record.accepted]
+    completed = [record for record in records if record.completed]
     successful = [record for record in records if record.successful]
     denominator = duration_seconds if duration_seconds and duration_seconds > 0 else None
     offered_denominator = (
@@ -83,14 +84,18 @@ def summarize_records(
         "measurement_duration_seconds": duration_seconds,
         "traffic": {
             "offered_requests": offered,
+            "scheduled_requests": offered,
             "sent_requests": len(sent),
+            "accepted_requests": len(accepted),
             "completed_requests": len(completed),
             "successful_requests": len(successful),
             "offered_rps": (
                 offered / offered_denominator if offered_denominator else None
             ),
+            "sent_rps": len(sent) / denominator if denominator else None,
             "achieved_send_rps": len(sent) / denominator if denominator else None,
             "completed_rps": len(completed) / denominator if denominator else None,
+            "successful_rps": len(successful) / denominator if denominator else None,
         },
         "throughput": {
             "input_tokens_per_second": (
@@ -145,6 +150,7 @@ def summarize_records(
             "timeout_rate": timeouts / len(sent) if sent else None,
             "cancellation_rate": cancellations / len(sent) if sent else None,
             "client_drop_rate": drops / offered if offered else None,
+            "drain_timeout_requests": sum(record.drain_timed_out for record in records),
             "malformed_sse_count": malformed_sse,
         },
         "token_lengths": {

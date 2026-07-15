@@ -55,7 +55,11 @@ class RequestRecord:
     actual_send_time: float | None = None
     response_header_time: float | None = None
     first_token_time: float | None = None
+    final_content_time: float | None = None
+    done_event_time: float | None = None
     end_time: float | None = None
+    cancellation_time: float | None = None
+    partial_duration: float | None = None
     token_timestamps: list[float] = field(default_factory=list)
     client_queue_delay: float | None = None
     response_header_latency: float | None = None
@@ -65,6 +69,8 @@ class RequestRecord:
     timed_out: bool = False
     cancelled: bool = False
     client_dropped: bool = False
+    drain_timed_out: bool = False
+    response_completed: bool = False
     input_tokens: int = 0
     expected_output_tokens: int = 0
     actual_output_tokens: int = 0
@@ -91,7 +97,17 @@ class RequestRecord:
             and not self.timed_out
             and not self.cancelled
             and not self.client_dropped
+            and not self.drain_timed_out
+            and self.response_completed
         )
+
+    @property
+    def accepted(self) -> bool:
+        return self.response_header_time is not None and self.http_status is not None
+
+    @property
+    def completed(self) -> bool:
+        return self.response_completed and self.end_time is not None
 
     def finalize(self) -> None:
         if self.actual_send_time is not None:
@@ -102,8 +118,10 @@ class RequestRecord:
                 self.response_header_latency = max(
                     0.0, self.response_header_time - self.actual_send_time
                 )
-            if self.end_time is not None:
+            if self.completed:
                 self.e2e = max(0.0, self.end_time - self.actual_send_time)
+            elif self.end_time is not None:
+                self.partial_duration = max(0.0, self.end_time - self.actual_send_time)
 
         if self.stream and self.actual_send_time is not None:
             if self.first_token_time is not None:
@@ -111,7 +129,7 @@ class RequestRecord:
             if (
                 self.actual_output_tokens > 1
                 and self.first_token_time is not None
-                and self.end_time is not None
+                and self.completed
             ):
                 self.tpot = max(
                     0.0,
@@ -148,6 +166,8 @@ class RequestRecord:
         )
         data["token_timestamp_policy"] = token_timestamp_policy
         data["successful"] = self.successful
+        data["accepted"] = self.accepted
+        data["completed"] = self.completed
         return data
 
 

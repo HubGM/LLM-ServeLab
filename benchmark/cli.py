@@ -53,6 +53,7 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
     parser.add_argument("--stream", dest="stream", action="store_true")
     parser.add_argument("--no-stream", dest="stream", action="store_false")
     parser.add_argument("--timeout-seconds", type=float)
+    parser.add_argument("--drain-timeout-seconds", type=float)
     parser.add_argument("--warmup-requests", type=int)
     parser.add_argument("--warmup-duration", type=float)
     parser.add_argument("--stabilization-seconds", type=float)
@@ -93,6 +94,7 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
         temperature=None,
         stream=False,
         timeout_seconds=60.0,
+        drain_timeout_seconds=60.0,
         warmup_requests=0,
         warmup_duration=0.0,
         stabilization_seconds=0.2,
@@ -172,6 +174,7 @@ def config_from_args(args: argparse.Namespace) -> BenchmarkConfig:
         warmup_duration=args.warmup_duration,
         stabilization_seconds=args.stabilization_seconds,
         timeout_seconds=args.timeout_seconds,
+        drain_timeout_seconds=args.drain_timeout_seconds,
         token_timestamps=args.token_timestamps,
         max_result_size_mb=args.max_result_size_mb,
         slo=slo,
