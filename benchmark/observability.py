@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import gzip
 import json
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -48,6 +49,7 @@ class RunObserver:
     gateway_samples: list[dict[str, Any]] = field(default_factory=list)
     worker_snapshot: dict[str, Any] | None = None
     reset_supported: bool = False
+    event_loop_lag_samples: list[float] = field(default_factory=list)
     _task: asyncio.Task[None] | None = None
     _stop: asyncio.Event = field(default_factory=asyncio.Event)
 
@@ -78,17 +80,24 @@ class RunObserver:
             "gpu_sample_count": len(self.samples),
             "gateway_sample_count": len(self.gateway_samples),
             "workers": self.worker_snapshot or {"workers": []},
+            "event_loop_lag": _distribution(self.event_loop_lag_samples),
         }
 
     async def _sample_loop(self) -> None:
+        loop = asyncio.get_running_loop()
+        expected = loop.time()
         while not self._stop.is_set():
+            now = loop.time()
+            self.event_loop_lag_samples.append(max(0.0, now - expected))
             timestamp = time.time()
             for sample in await self._gpu_samples():
                 if not self.gpu_ids or sample["gpu_id"] in self.gpu_ids:
                     self.samples.append({"timestamp_unix": timestamp, **sample})
             await self._gateway_sample(timestamp)
             try:
-                await asyncio.wait_for(self._stop.wait(), timeout=self.sample_interval_seconds)
+                expected += self.sample_interval_seconds
+                timeout = max(0.0, expected - loop.time())
+                await asyncio.wait_for(self._stop.wait(), timeout=timeout)
             except asyncio.TimeoutError:
                 pass
 
@@ -120,3 +129,28 @@ class RunObserver:
 def write_observation_samples(path: Path, payload: dict[str, Any]) -> None:
     with gzip.open(path, "xt", encoding="utf-8") as handle:
         json.dump(payload, handle, sort_keys=True)
+
+
+def _distribution(values: list[float]) -> dict[str, float | int | None]:
+    finite = sorted(value for value in values if math.isfinite(value))
+    return {
+        "unit": "seconds",
+        "count": len(finite),
+        "mean": sum(finite) / len(finite) if finite else None,
+        "max": max(finite) if finite else None,
+        "p50": _percentile(finite, 50),
+        "p95": _percentile(finite, 95),
+        "p99": _percentile(finite, 99),
+    }
+
+
+def _percentile(values: list[float], percentile: float) -> float | None:
+    if not values:
+        return None
+    position = (len(values) - 1) * percentile / 100.0
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return values[lower]
+    fraction = position - lower
+    return values[lower] + (values[upper] - values[lower]) * fraction

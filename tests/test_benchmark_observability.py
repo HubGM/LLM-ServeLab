@@ -1,4 +1,8 @@
-from benchmark.observability import gateway_base_url, parse_nvidia_smi_samples
+from benchmark.observability import (
+    _distribution,
+    gateway_base_url,
+    parse_nvidia_smi_samples,
+)
 
 
 def test_gpu_sample_parser_skips_invalid_rows() -> None:
@@ -25,3 +29,10 @@ def test_gpu_sample_parser_skips_invalid_rows() -> None:
 
 def test_gateway_base_url_drops_chat_completion_path() -> None:
     assert gateway_base_url("http://127.0.0.1:18081/v1/chat/completions") == "http://127.0.0.1:18081"
+
+
+def test_event_loop_lag_distribution() -> None:
+    summary = _distribution([0.0, 0.01, 0.02])
+    assert summary["count"] == 3
+    assert summary["p50"] == 0.01
+    assert summary["p95"] is not None

@@ -294,6 +294,9 @@ def test_fleet_fails_over_only_before_stream_output() -> None:
             request_id="failover-1",
         )
         assert response.headers["x-request-id"] == "failover-1"
+        assert response.headers["x-servelab-routing-policy"] == "round_robin"
+        assert response.headers["x-servelab-routing-reason"] == "healthy_round_robin"
+        assert response.headers["x-servelab-worker-request-ordinal"] == "1"
         assert first.calls == 1
         assert second.calls == 1
         assert b"[DONE]" in b"".join([chunk async for chunk in response.body_iterator])

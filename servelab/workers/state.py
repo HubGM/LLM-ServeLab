@@ -46,6 +46,9 @@ class WorkerState:
     last_health_check: float | None = None
     last_success: float | None = None
     circuit_state: CircuitState = CircuitState.CLOSED
+    active_requests_area: float = 0.0
+    active_measurement_started: float = field(default_factory=time.monotonic)
+    active_last_update: float = field(default_factory=time.monotonic)
 
     @property
     def is_healthy(self) -> bool:
@@ -56,7 +59,13 @@ class WorkerState:
         )
 
     def snapshot(self) -> WorkerState:
+        self._update_active_area(time.monotonic())
         return replace(self, health_transitions=list(self.health_transitions))
+
+    @property
+    def average_active_requests(self) -> float:
+        elapsed = self.active_last_update - self.active_measurement_started
+        return self.active_requests_area / elapsed if elapsed > 0 else 0.0
 
     def apply_health_check(
         self,
@@ -96,6 +105,7 @@ class WorkerState:
         self._record_health_transition(previous, timestamp)
 
     def start_request(self) -> None:
+        self._update_active_area(time.monotonic())
         self.active_requests += 1
         self.active_requests_peak = max(self.active_requests_peak, self.active_requests)
         self.request_count += 1
@@ -113,6 +123,7 @@ class WorkerState:
         output_tokens: int = 0,
         timed_out: bool = False,
     ) -> None:
+        self._update_active_area(time.monotonic())
         self.active_requests = max(0, self.active_requests - 1)
         if succeeded:
             self.completed_requests += 1
@@ -131,6 +142,11 @@ class WorkerState:
 
     def reset_run_metrics(self) -> None:
         """Reset per-run counters without changing live health or active work."""
+        now = time.monotonic()
+        self._update_active_area(now)
+        self.active_requests_area = 0.0
+        self.active_measurement_started = now
+        self.active_last_update = now
         self.active_requests_peak = self.active_requests
         self.request_count = 0
         self.completed_requests = 0
@@ -145,6 +161,11 @@ class WorkerState:
 
     def record_failover(self) -> None:
         self.failover_count += 1
+
+    def _update_active_area(self, now: float) -> None:
+        elapsed = max(0.0, now - self.active_last_update)
+        self.active_requests_area += self.active_requests * elapsed
+        self.active_last_update = now
 
     def _record_health_transition(
         self,

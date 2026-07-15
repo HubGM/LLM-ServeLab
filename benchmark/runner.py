@@ -203,7 +203,11 @@ async def run_benchmark(
         summary["observability"] = observation
         write_observation_samples(
             storage.run_dir / "gpu_gateway_samples.json.gz",
-            {"gpu_samples": observer.samples, "gateway_samples": observer.gateway_samples},
+            {
+                "gpu_samples": observer.samples,
+                "gateway_samples": observer.gateway_samples,
+                "event_loop_lag_samples_seconds": observer.event_loop_lag_samples,
+            },
         )
         manifest["disk_after"] = disk_snapshot(storage.run_dir)
         storage.write_json("manifest.json", manifest)

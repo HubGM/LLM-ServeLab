@@ -121,4 +121,5 @@ def test_worker_summary_uses_response_worker_attribution() -> None:
     summary = summarize_records([first, second], duration_seconds=1.0)
     assert summary["workers"]["sglang-a"]["request_count"] == 1
     assert summary["workers"]["sglang-a"]["completed_output_tokens"] == 4
+    assert summary["workers"]["sglang-a"]["ttft"]["count"] == 1
     assert summary["workers"]["sglang-b"]["completed_input_tokens"] == 8

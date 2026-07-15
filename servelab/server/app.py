@@ -21,6 +21,7 @@ from servelab.core.engine import LLMEngine
 from servelab.core.metrics import Metrics
 from servelab.core.scheduler import FCFSScheduler
 from servelab.router import Router
+from servelab.router.decisions import RoutingDecision
 from servelab.server.schemas import (
     ChatCompletionChoice,
     ChatCompletionRequest,
@@ -407,7 +408,7 @@ async def _proxy_fleet_completion(
             if selection is None:
                 metrics.inc_no_healthy_worker()
                 raise HTTPException(status_code=503, detail="No healthy workers available")
-            worker, worker_id = selection
+            worker, worker_id, routing_headers = selection
             if previous_worker_id is not None and previous_reason is not None:
                 metrics.inc_fleet_failover(previous_worker_id, worker_id, previous_reason)
                 await fleet.registry.record_failover(previous_worker_id)
@@ -434,6 +435,7 @@ async def _proxy_fleet_completion(
                         headers={
                             "X-Request-ID": upstream_stream.request_id,
                             "X-Servelab-Worker-ID": worker_id,
+                            **routing_headers,
                         },
                     )
 
@@ -448,6 +450,7 @@ async def _proxy_fleet_completion(
                     headers={
                         "X-Request-ID": response.request_id,
                         "X-Servelab-Worker-ID": worker_id,
+                        **routing_headers,
                     },
                 )
             except WorkerClientError as exc:
@@ -479,7 +482,7 @@ async def _acquire_fleet_worker(
     metrics: Metrics,
     payload: dict[str, Any],
     excluded: set[str],
-) -> tuple[BaseWorkerClient, str] | None:
+) -> tuple[BaseWorkerClient, str, dict[str, str]] | None:
     while True:
         candidates = await fleet.registry.healthy_workers(excluded)
         if not candidates:
@@ -490,11 +493,41 @@ async def _acquire_fleet_worker(
             metrics.observe_routing_decision(
                 decision.policy, state.worker_id, "selected"
             )
-            return fleet.registry.get(state.worker_id), state.worker_id
+            return (
+                fleet.registry.get(state.worker_id),
+                state.worker_id,
+                _routing_headers(decision, state),
+            )
         excluded.add(decision.selected_worker_id)
         metrics.observe_routing_decision(
             decision.policy, decision.selected_worker_id, "acquire_race"
         )
+
+
+def _routing_headers(
+    decision: RoutingDecision, state: object
+) -> dict[str, str]:
+    from servelab.workers.state import WorkerState
+
+    assert isinstance(state, WorkerState)
+    headers = {
+        "X-Servelab-Routing-Policy": decision.policy,
+        "X-Servelab-Routing-Reason": decision.safe_reason_code,
+        "X-Servelab-Selection-Time-Monotonic": str(decision.decision_timestamp),
+        "X-Servelab-Selection-Time-Unix": str(decision.decision_timestamp_unix),
+        "X-Servelab-Worker-Active-At-Selection": str(
+            max(0, state.active_requests - 1)
+        ),
+        "X-Servelab-Worker-Active-Peak-At-Selection": str(
+            state.active_requests_peak
+        ),
+        "X-Servelab-Worker-Request-Ordinal": str(state.request_count),
+    }
+    if state.last_health_check is not None:
+        headers["X-Servelab-Last-Health-Check-Monotonic"] = str(
+            state.last_health_check
+        )
+    return headers
 
 
 async def _finish_fleet_attempt(
@@ -586,6 +619,7 @@ def _worker_state_payload(state: object) -> dict[str, object]:
         "readiness_status": state.readiness_status.value,
         "active_requests_current": state.active_requests,
         "active_requests_peak": state.active_requests_peak,
+        "average_active_requests": state.average_active_requests,
         "request_count": state.request_count,
         "successful_request_count": state.completed_requests,
         "failed_request_count": state.failed_requests,

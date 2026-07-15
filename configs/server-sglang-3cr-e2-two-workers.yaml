@@ -1,0 +1,3 @@
+server: {host: 127.0.0.1, port: 18681, log_level: warning}
+scheduler: {type: fcfs, max_batch_size: 1}
+backend: {type: worker_fleet, worker_config: configs/workers/sglang-3cr-e2-two-workers.yaml}

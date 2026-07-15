@@ -43,6 +43,7 @@ class WorkloadItem:
     expected_shared_prefix_tokens: int | None = None
     session_id: str | None = None
     turn_id: int | None = None
+    request_index: int | None = None
 
 
 @dataclass(slots=True)
@@ -86,6 +87,16 @@ class RequestRecord:
     prompt_hash: str | None = None
     output_hash: str | None = None
     worker_id: str | None = None
+    request_index: int | None = None
+    routing_policy: str | None = None
+    routing_reason_code: str | None = None
+    selection_timestamp_monotonic: float | None = None
+    selection_timestamp_unix: float | None = None
+    worker_active_at_selection: int | None = None
+    worker_active_peak_at_selection: int | None = None
+    worker_request_ordinal: int | None = None
+    last_health_check_monotonic: float | None = None
+    connection_reused: bool | None = None
     _itl_values: list[float] = field(default_factory=list, repr=False)
 
     @property

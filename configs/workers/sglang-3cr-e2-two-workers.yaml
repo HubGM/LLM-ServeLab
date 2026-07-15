@@ -1,0 +1,6 @@
+workers:
+  - {worker_id: sglang-3cr-e2-a, backend: sglang, base_url: http://127.0.0.1:18610, model: /models/model, gpu_id: 0, timeout_seconds: 120}
+  - {worker_id: sglang-3cr-e2-b, backend: sglang, base_url: http://127.0.0.1:18611, model: /models/model, gpu_id: 1, timeout_seconds: 120}
+health: {interval_seconds: 2, timeout_seconds: 5, failure_threshold: 3, recovery_threshold: 2}
+routing: {policy: round_robin}
+max_gateway_concurrency: 128

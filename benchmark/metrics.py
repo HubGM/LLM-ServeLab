@@ -194,5 +194,23 @@ def summarize_workers(records: list[RequestRecord]) -> dict[str, dict[str, Any]]
                 [record.e2e for record in assigned if record.e2e is not None],
                 "seconds",
             ),
+            "ttft": distribution(
+                [record.ttft for record in assigned if record.ttft is not None],
+                "seconds",
+            ),
+            "active_at_selection": distribution(
+                [
+                    float(record.worker_active_at_selection)
+                    for record in assigned
+                    if record.worker_active_at_selection is not None
+                ],
+                "requests",
+            ),
+            "connection_reused_requests": sum(
+                record.connection_reused is True for record in assigned
+            ),
+            "connection_new_requests": sum(
+                record.connection_reused is False for record in assigned
+            ),
         }
     return summary

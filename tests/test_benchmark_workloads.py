@@ -38,6 +38,21 @@ def test_seeded_synthetic_workload_is_reproducible() -> None:
     assert first.expected_output_tokens == second.expected_output_tokens
 
 
+def test_repeat_seed_changes_trace_without_changing_fixed_lengths() -> None:
+    first = build_workload_generator(
+        WorkloadConfig(workload="synthetic", input_len=32, output_len=8, seed=3202),
+        DummyTokenizer(),
+    ).next_item(0)
+    second = build_workload_generator(
+        WorkloadConfig(workload="synthetic", input_len=32, output_len=8, seed=3203),
+        DummyTokenizer(),
+    ).next_item(0)
+    assert first.prompt_hash != second.prompt_hash
+    assert first.input_tokens == second.input_tokens == 32
+    assert first.expected_output_tokens == second.expected_output_tokens == 8
+    assert first.request_index == second.request_index == 0
+
+
 def test_shared_prefix_records_prefix_identity_and_length() -> None:
     config = WorkloadConfig(
         workload="shared_prefix",

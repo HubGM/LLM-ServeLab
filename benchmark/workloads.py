@@ -98,7 +98,9 @@ class SyntheticWorkloadGenerator:
         turn_id: int | None = None
 
         if workload == "synthetic":
-            messages = self._fit_messages([], target_input, index)
+            messages = self._fit_messages(
+                [], target_input, index + self.config.seed * 1_000_003
+            )
         elif workload == "mixed":
             # Fixed 50/30/20 cycling keeps all repeated runs on the same trace.
             bucket = index % 10
@@ -164,6 +166,7 @@ class SyntheticWorkloadGenerator:
             expected_shared_prefix_tokens=expected_shared_prefix_tokens,
             session_id=session_id,
             turn_id=turn_id,
+            request_index=index,
         )
 
     def _fit_messages(
@@ -242,6 +245,7 @@ class JSONLTraceWorkloadGenerator:
             expected_shared_prefix_tokens=source.expected_shared_prefix_tokens,
             session_id=source.session_id,
             turn_id=source.turn_id,
+            request_index=index,
         )
 
 

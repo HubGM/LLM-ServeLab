@@ -116,6 +116,51 @@ def test_client_forwards_configured_temperature() -> None:
     asyncio.run(scenario())
 
 
+def test_client_records_safe_routing_diagnostics() -> None:
+    async def scenario() -> None:
+        headers = {
+            "X-Servelab-Worker-ID": "sglang-a",
+            "X-Servelab-Routing-Policy": "round_robin",
+            "X-Servelab-Routing-Reason": "healthy_round_robin",
+            "X-Servelab-Selection-Time-Monotonic": "12.5",
+            "X-Servelab-Selection-Time-Unix": "1000.25",
+            "X-Servelab-Worker-Active-At-Selection": "3",
+            "X-Servelab-Worker-Active-Peak-At-Selection": "5",
+            "X-Servelab-Worker-Request-Ordinal": "17",
+            "X-Servelab-Last-Health-Check-Monotonic": "11.0",
+        }
+        client = BenchmarkHTTPClient(
+            HTTPClientConfig(
+                url="http://test/v1/chat/completions",
+                model_name="mock",
+                stream=False,
+            ),
+            DummyTokenizer(),
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200,
+                    headers=headers,
+                    json={"choices": [{"message": {"content": "ok"}}]},
+                )
+            ),
+        )
+        try:
+            record = await client.send(item(), mode="open_loop", scheduled_time=0.0)
+        finally:
+            await client.aclose()
+        assert record.worker_id == "sglang-a"
+        assert record.routing_policy == "round_robin"
+        assert record.routing_reason_code == "healthy_round_robin"
+        assert record.selection_timestamp_monotonic == 12.5
+        assert record.selection_timestamp_unix == 1000.25
+        assert record.worker_active_at_selection == 3
+        assert record.worker_active_peak_at_selection == 5
+        assert record.worker_request_ordinal == 17
+        assert record.last_health_check_monotonic == 11.0
+
+    asyncio.run(scenario())
+
+
 def test_http_errors_do_not_crash_other_requests() -> None:
     async def scenario() -> None:
         def handler(request: httpx.Request) -> httpx.Response:

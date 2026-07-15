@@ -49,6 +49,7 @@ class BenchmarkHTTPClient:
             limits=limits,
             transport=transport,
         )
+        self._seen_connections: set[int] = set()
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -73,6 +74,7 @@ class BenchmarkHTTPClient:
             session_id=item.session_id,
             turn_id=item.turn_id,
             prompt_hash=item.prompt_hash,
+            request_index=item.request_index,
         )
         payload = {
             "model": self.config.model_name,
@@ -98,6 +100,31 @@ class BenchmarkHTTPClient:
                     response.headers.get("x-servelab-worker-id")
                     or self.config.worker_id_hint
                 )
+                record.routing_policy = response.headers.get(
+                    "x-servelab-routing-policy"
+                )
+                record.routing_reason_code = response.headers.get(
+                    "x-servelab-routing-reason"
+                )
+                record.selection_timestamp_monotonic = _optional_float_header(
+                    response, "x-servelab-selection-time-monotonic"
+                )
+                record.selection_timestamp_unix = _optional_float_header(
+                    response, "x-servelab-selection-time-unix"
+                )
+                record.worker_active_at_selection = _optional_int_header(
+                    response, "x-servelab-worker-active-at-selection"
+                )
+                record.worker_active_peak_at_selection = _optional_int_header(
+                    response, "x-servelab-worker-active-peak-at-selection"
+                )
+                record.worker_request_ordinal = _optional_int_header(
+                    response, "x-servelab-worker-request-ordinal"
+                )
+                record.last_health_check_monotonic = _optional_float_header(
+                    response, "x-servelab-last-health-check-monotonic"
+                )
+                record.connection_reused = self._connection_reused(response)
                 if response.status_code >= 400:
                     body = (await response.aread()).decode("utf-8", errors="replace")
                     record.error_type = "http_error"
@@ -131,6 +158,15 @@ class BenchmarkHTTPClient:
                 record.output_hash = text_sha256(output_text)
             record.finalize()
         return record
+
+    def _connection_reused(self, response: httpx.Response) -> bool | None:
+        stream = response.extensions.get("network_stream")
+        if stream is None:
+            return None
+        marker = id(stream)
+        reused = marker in self._seen_connections
+        self._seen_connections.add(marker)
+        return reused
 
     async def _consume_stream(
         self, response: httpx.Response, record: RequestRecord
@@ -206,3 +242,23 @@ class BenchmarkHTTPClient:
             raise ValueError("Non-streaming response has no assistant content")
         record.response_completed = True
         return message["content"]
+
+
+def _optional_float_header(response: httpx.Response, name: str) -> float | None:
+    value = response.headers.get(name)
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        return None
+
+
+def _optional_int_header(response: httpx.Response, name: str) -> int | None:
+    value = response.headers.get(name)
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return None

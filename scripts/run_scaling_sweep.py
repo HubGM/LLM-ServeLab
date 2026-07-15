@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mode", choices=("closed_loop", "open_loop"), default="closed_loop")
     parser.add_argument("--levels", type=parse_levels, default=parse_levels("1,2,4,8,16,32"))
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--repeat-number", type=int)
     parser.add_argument("--duration", type=float, default=30.0)
     parser.add_argument("--warmup-duration", type=float, default=10.0)
     parser.add_argument("--max-concurrency", type=int, default=128)
@@ -88,7 +89,12 @@ def run_key(args: argparse.Namespace, level: float, repeat: int) -> str:
 
 def main() -> int:
     args = build_parser().parse_args()
-    if args.repeats <= 0 or args.duration <= 0 or not 0 <= args.max_error_rate <= 1:
+    if (
+        args.repeats <= 0
+        or (args.repeat_number is not None and args.repeat_number <= 0)
+        or args.duration <= 0
+        or not 0 <= args.max_error_rate <= 1
+    ):
         raise SystemExit("invalid repeat, duration, or error-rate limit")
     started = time.monotonic()
     previous: dict[str, Any] = {}
@@ -97,8 +103,13 @@ def main() -> int:
     rows: list[dict[str, Any]] = list(previous.get("rows", []))
     by_key = {row["run_key"]: row for row in rows if "run_key" in row}
     stop_reason: str | None = None
+    repeat_numbers = (
+        [args.repeat_number]
+        if args.repeat_number is not None
+        else list(range(1, args.repeats + 1))
+    )
     for level in args.levels:
-        for repeat in range(1, args.repeats + 1):
+        for repeat in repeat_numbers:
             key = run_key(args, level, repeat)
             existing = by_key.get(key)
             if existing and existing.get("status") == "COMPLETED" and (args.resume or args.skip_completed):
@@ -128,7 +139,7 @@ def main() -> int:
             reliability = summary["reliability"]
             row = {
                 "run_key": key, "level": level, "repeat": repeat,
-                "status": "COMPLETED" if summary["validity"]["status"] != "INVALID" else "PARTIAL",
+                "status": "COMPLETED" if summary["validity"]["status"] == "VALID" else "PARTIAL",
                 "validity": summary["validity"]["status"], "result_directory": directory.name,
                 "completed_rps": summary["traffic"]["completed_rps"],
                 "goodput_rps": summary["slo"]["goodput_rps"],

@@ -11,3 +11,4 @@ class RoutingDecision:
     candidate_count: int
     safe_reason_code: str
     decision_timestamp: float = field(default_factory=time.monotonic)
+    decision_timestamp_unix: float = field(default_factory=time.time)
