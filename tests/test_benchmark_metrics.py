@@ -107,3 +107,14 @@ def test_empty_result_summary_uses_null_rates_and_latencies() -> None:
     assert summary["traffic"]["offered_rps"] is None
     assert summary["latency"]["ttft"]["p99"] is None
     assert summary["reliability"]["success_rate"] is None
+
+
+def test_worker_summary_uses_response_worker_attribution() -> None:
+    first = make_stream_record(output_tokens=4)
+    first.worker_id = "sglang-a"
+    second = make_stream_record(output_tokens=2)
+    second.worker_id = "sglang-b"
+    summary = summarize_records([first, second], duration_seconds=1.0)
+    assert summary["workers"]["sglang-a"]["request_count"] == 1
+    assert summary["workers"]["sglang-a"]["completed_output_tokens"] == 4
+    assert summary["workers"]["sglang-b"]["completed_input_tokens"] == 8

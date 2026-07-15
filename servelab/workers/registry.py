@@ -82,10 +82,36 @@ class WorkerRegistry:
         *,
         succeeded: bool,
         latency_seconds: float | None,
+        input_tokens: int = 0,
+        output_tokens: int = 0,
+        timed_out: bool = False,
     ) -> WorkerState:
         async with self._lock:
             state = self._states[worker_id]
-            state.finish_request(succeeded=succeeded, latency_seconds=latency_seconds)
+            state.finish_request(
+                succeeded=succeeded,
+                latency_seconds=latency_seconds,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                timed_out=timed_out,
+            )
+            snapshot = state.snapshot()
+        self._notify(snapshot)
+        return snapshot
+
+    async def reset_run_metrics(self) -> tuple[WorkerState, ...]:
+        async with self._lock:
+            for state in self._states.values():
+                state.reset_run_metrics()
+            snapshots = tuple(state.snapshot() for state in self._states.values())
+        for state in snapshots:
+            self._notify(state)
+        return snapshots
+
+    async def record_failover(self, worker_id: str) -> WorkerState:
+        async with self._lock:
+            state = self._states[worker_id]
+            state.record_failover()
             snapshot = state.snapshot()
         self._notify(snapshot)
         return snapshot

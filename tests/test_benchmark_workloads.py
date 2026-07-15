@@ -55,6 +55,17 @@ def test_shared_prefix_records_prefix_identity_and_length() -> None:
     assert first.messages[0]["role"] == "system"
 
 
+def test_mixed_workload_has_fixed_50_30_20_token_profiles() -> None:
+    generator = build_workload_generator(
+        WorkloadConfig(workload="mixed", seed=3), DummyTokenizer()
+    )
+    items = [generator.next_item(index) for index in range(10)]
+    assert [item.workload for item in items].count("mixed:short") == 5
+    assert [item.workload for item in items].count("mixed:medium") == 3
+    assert [item.workload for item in items].count("mixed:long") == 2
+    assert [item.expected_output_tokens for item in items] == [24] * 5 + [48] * 3 + [64] * 2
+
+
 def test_multi_turn_inherits_history() -> None:
     config = WorkloadConfig(
         workload="multi_turn",

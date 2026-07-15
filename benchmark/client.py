@@ -20,6 +20,7 @@ class HTTPClientConfig:
     temperature: float | None = None
     timeout_seconds: float = 60.0
     max_connections: int = 256
+    worker_id_hint: str | None = None
 
 
 class BenchmarkHTTPClient:
@@ -81,14 +82,22 @@ class BenchmarkHTTPClient:
         }
         if self.config.temperature is not None:
             payload["temperature"] = self.config.temperature
+        headers = {
+            "X-Servelab-Input-Tokens": str(item.input_tokens),
+            "X-Servelab-Expected-Output-Tokens": str(item.expected_output_tokens),
+        }
         record.actual_send_time = self.clock()
         output_text = ""
         try:
             async with self._client.stream(
-                "POST", self.config.url, json=payload
+                "POST", self.config.url, json=payload, headers=headers
             ) as response:
                 record.response_header_time = self.clock()
                 record.http_status = response.status_code
+                record.worker_id = (
+                    response.headers.get("x-servelab-worker-id")
+                    or self.config.worker_id_hint
+                )
                 if response.status_code >= 400:
                     body = (await response.aread()).decode("utf-8", errors="replace")
                     record.error_type = "http_error"

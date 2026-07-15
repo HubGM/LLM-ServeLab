@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import signal
 import time
 from dataclasses import asdict, dataclass
@@ -13,6 +14,7 @@ from benchmark.arrival import execute_closed_loop, generate_arrival_offsets
 from benchmark.client import BenchmarkHTTPClient, HTTPClientConfig
 from benchmark.manifest import build_manifest
 from benchmark.metrics import summarize_records
+from benchmark.observability import RunObserver, write_observation_samples
 from benchmark.records import RequestRecord, TokenTimestampPolicy, WorkloadItem
 from benchmark.report import render_markdown_report
 from benchmark.slo import SLOConfig
@@ -54,6 +56,10 @@ class BenchmarkConfig:
     slo: SLOConfig = SLOConfig()
     server_config: Path | None = None
     results_root: Path = RESULTS_ROOT
+    observe_gpu_ids: tuple[int, ...] = ()
+    observation_interval_seconds: float = 1.0
+    runtime_metadata_path: Path | None = None
+    worker_id_hint: str | None = None
 
     def validate(self) -> None:
         if not self.url.startswith(("http://", "https://")):
@@ -89,6 +95,8 @@ class BenchmarkConfig:
             raise ValueError("jsonl_trace workload requires trace_path")
         if self.max_result_size_mb <= 0:
             raise ValueError("max_result_size_mb must be greater than 0")
+        if self.observation_interval_seconds <= 0:
+            raise ValueError("observation_interval_seconds must be greater than 0")
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +133,7 @@ async def run_benchmark(
         model_name=config.model_name,
         server_config=config.server_config,
         disk_before=disk_before,
+        runtime_metadata=_load_runtime_metadata(config.runtime_metadata_path),
     )
     client = BenchmarkHTTPClient(
         HTTPClientConfig(
@@ -134,18 +143,25 @@ async def run_benchmark(
             temperature=config.temperature,
             timeout_seconds=config.timeout_seconds,
             max_connections=max(config.concurrency, config.max_concurrency),
+            worker_id_hint=config.worker_id_hint,
         ),
         tokenizer,
         transport=transport,
     )
     stop_event = asyncio.Event()
     restore_signals = _install_signal_handlers(stop_event)
+    observer = RunObserver(
+        config.url,
+        gpu_ids=config.observe_gpu_ids,
+        sample_interval_seconds=config.observation_interval_seconds,
+    )
     try:
         warmup = await _run_warmup(config, tokenizer, client, stop_event)
         manifest["warmup_results"] = warmup
         if (config.warmup_requests or config.warmup_duration) and config.stabilization_seconds:
             await asyncio.sleep(config.stabilization_seconds)
 
+        await observer.start()
         generator = build_workload_generator(config.workload, tokenizer)
         measurement_start = time.monotonic()
         if config.mode == "closed_loop":
@@ -174,6 +190,13 @@ async def run_benchmark(
             "detail_truncated": storage.request_writer.detail_truncated,
             "max_result_size_mb": config.max_result_size_mb,
         }
+        observation = await observer.stop()
+        observation["gpu_samples_file"] = "gpu_gateway_samples.json.gz"
+        summary["observability"] = observation
+        write_observation_samples(
+            storage.run_dir / "gpu_gateway_samples.json.gz",
+            {"gpu_samples": observer.samples, "gateway_samples": observer.gateway_samples},
+        )
         manifest["disk_after"] = disk_snapshot(storage.run_dir)
         storage.write_json("manifest.json", manifest)
         storage.write_json("summary.json", summary)
@@ -188,6 +211,8 @@ async def run_benchmark(
     finally:
         restore_signals()
         storage.close()
+        if observer._task is not None and not observer._task.done():
+            await observer.stop()
         await client.aclose()
 
 
@@ -348,3 +373,14 @@ def _config_arguments(config: BenchmarkConfig) -> dict[str, Any]:
     data["slo_tpot_seconds"] = slo["tpot_seconds"]
     data["slo_e2e_seconds"] = slo["e2e_seconds"]
     return data
+
+
+def _load_runtime_metadata(path: Path | None) -> dict[str, Any]:
+    if path is None:
+        return {}
+    if not path.is_file():
+        raise ValueError(f"Runtime metadata file does not exist: {path}")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Runtime metadata must be a JSON object")
+    return payload

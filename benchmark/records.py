@@ -79,6 +79,7 @@ class RequestRecord:
     malformed_sse_count: int = 0
     prompt_hash: str | None = None
     output_hash: str | None = None
+    worker_id: str | None = None
     _itl_values: list[float] = field(default_factory=list, repr=False)
 
     @property

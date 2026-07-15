@@ -159,8 +159,34 @@ def summarize_records(
             ),
         },
         "errors": dict(sorted(errors.items())),
+        "workers": summarize_workers(records),
     }
     summary["slo"] = summarize_slo(
         records, slo_config or SLOConfig(), duration_seconds
     )
+    return summary
+
+
+def summarize_workers(records: list[RequestRecord]) -> dict[str, dict[str, Any]]:
+    """Aggregate benchmark-observed worker attribution without retaining prompts."""
+    grouped: dict[str, list[RequestRecord]] = {}
+    for record in records:
+        if record.worker_id:
+            grouped.setdefault(record.worker_id, []).append(record)
+    summary: dict[str, dict[str, Any]] = {}
+    for worker_id, assigned in sorted(grouped.items()):
+        successful = [record for record in assigned if record.successful]
+        summary[worker_id] = {
+            "request_count": len(assigned),
+            "successful_request_count": len(successful),
+            "failed_request_count": len(assigned) - len(successful),
+            "completed_input_tokens": sum(record.input_tokens for record in successful),
+            "completed_output_tokens": sum(
+                record.actual_output_tokens for record in successful
+            ),
+            "request_latency": distribution(
+                [record.e2e for record in assigned if record.e2e is not None],
+                "seconds",
+            ),
+        }
     return summary

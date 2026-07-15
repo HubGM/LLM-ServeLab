@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import resource
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -117,6 +118,30 @@ def create_app(
     @app.get("/metrics")
     async def metrics() -> Response:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    @app.post("/_servelab/benchmark/reset")
+    async def reset_benchmark_observation() -> dict[str, object]:
+        if fleet is None:
+            return {"reset": False, "reason": "worker_fleet_not_configured"}
+        states = await fleet.registry.reset_run_metrics()
+        return {"reset": True, "workers": [_worker_state_payload(state) for state in states]}
+
+    @app.get("/_servelab/benchmark/workers")
+    async def benchmark_worker_observation() -> dict[str, object]:
+        if fleet is None:
+            return {"workers": []}
+        states = await fleet.registry.snapshots()
+        return {"workers": [_worker_state_payload(state) for state in states]}
+
+    @app.get("/_servelab/benchmark/process")
+    async def benchmark_process_observation() -> dict[str, float | int]:
+        usage = resource.getrusage(resource.RUSAGE_SELF)
+        return {
+            "pid": os.getpid(),
+            "process_cpu_seconds": usage.ru_utime + usage.ru_stime,
+            "rss_bytes": _process_rss_bytes(),
+            "timestamp_monotonic": time.monotonic(),
+        }
 
     @app.get("/v1/models")
     async def list_models() -> Response:
@@ -253,7 +278,10 @@ def _build_fleet_runtime(
     registry = WorkerRegistry(
         entries,
         on_state_change=lambda state: metrics.observe_fleet_worker_state(
-            state.worker_id, state.is_healthy, state.active_requests
+            state.worker_id,
+            state.is_healthy,
+            state.active_requests,
+            state.active_requests_peak,
         ),
     )
     return _FleetRuntime(
@@ -307,14 +335,23 @@ async def _proxy_worker_completion(
             return StreamingResponse(
                 _forward_worker_stream(worker, metrics, upstream_stream, start, mode),
                 media_type="text/event-stream",
-                headers={"X-Request-ID": upstream_stream.request_id},
+                headers={
+                    "X-Request-ID": upstream_stream.request_id,
+                    "X-Servelab-Worker-ID": worker.worker_id,
+                },
             )
 
         response = await worker.generate(payload, request_id)
         elapsed = time.perf_counter() - start
         metrics.observe_gateway_overhead(worker.worker_id, mode, elapsed)
         metrics.finish_upstream(worker.worker_id, mode, "success", elapsed)
-        return JSONResponse(response.payload, headers={"X-Request-ID": response.request_id})
+        return JSONResponse(
+            response.payload,
+            headers={
+                "X-Request-ID": response.request_id,
+                "X-Servelab-Worker-ID": worker.worker_id,
+            },
+        )
     except WorkerClientError as exc:
         elapsed = time.perf_counter() - start
         metrics.finish_upstream(worker.worker_id, mode, "error", elapsed)
@@ -373,6 +410,7 @@ async def _proxy_fleet_completion(
             worker, worker_id = selection
             if previous_worker_id is not None and previous_reason is not None:
                 metrics.inc_fleet_failover(previous_worker_id, worker_id, previous_reason)
+                await fleet.registry.record_failover(previous_worker_id)
             started = time.perf_counter()
             metrics.start_upstream(worker_id)
             try:
@@ -393,7 +431,10 @@ async def _proxy_fleet_completion(
                             mode,
                         ),
                         media_type="text/event-stream",
-                        headers={"X-Request-ID": upstream_stream.request_id},
+                        headers={
+                            "X-Request-ID": upstream_stream.request_id,
+                            "X-Servelab-Worker-ID": worker_id,
+                        },
                     )
 
                 response = await worker.generate(payload, request_id)
@@ -403,12 +444,22 @@ async def _proxy_fleet_completion(
                 )
                 metrics.observe_gateway_overhead(worker_id, mode, elapsed)
                 return JSONResponse(
-                    response.payload, headers={"X-Request-ID": response.request_id}
+                    response.payload,
+                    headers={
+                        "X-Request-ID": response.request_id,
+                        "X-Servelab-Worker-ID": worker_id,
+                    },
                 )
             except WorkerClientError as exc:
                 elapsed = time.perf_counter() - started
                 await _finish_fleet_attempt(
-                    fleet, metrics, worker_id, succeeded=False, latency_seconds=elapsed, mode=mode
+                    fleet,
+                    metrics,
+                    worker_id,
+                    succeeded=False,
+                    latency_seconds=elapsed,
+                    mode=mode,
+                    timed_out=exc.error_type == "timeout",
                 )
                 metrics.inc_upstream_error(worker_id, exc.error_type)
                 excluded.add(worker_id)
@@ -454,15 +505,26 @@ async def _finish_fleet_attempt(
     succeeded: bool,
     latency_seconds: float,
     mode: str,
+    input_tokens: int = 0,
+    output_tokens: int = 0,
+    timed_out: bool = False,
 ) -> None:
     state = await fleet.registry.release(
-        worker_id, succeeded=succeeded, latency_seconds=latency_seconds
+        worker_id,
+        succeeded=succeeded,
+        latency_seconds=latency_seconds,
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        timed_out=timed_out,
     )
     status = "success" if succeeded else "error"
     metrics.finish_upstream(worker_id, mode, status, latency_seconds)
     metrics.observe_fleet_worker_completion(worker_id, status, latency_seconds)
     metrics.observe_fleet_worker_state(
-        state.worker_id, state.is_healthy, state.active_requests
+        state.worker_id,
+        state.is_healthy,
+        state.active_requests,
+        state.active_requests_peak,
     )
 
 
@@ -511,6 +573,41 @@ async def _stream_chat(engine: LLMEngine, request: ChatCompletionRequest):
         yield sse_json(chat_completion_chunk(event))
         if event.finish_reason is not None:
             yield sse_done()
+
+
+def _worker_state_payload(state: object) -> dict[str, object]:
+    from servelab.workers.state import WorkerState
+
+    assert isinstance(state, WorkerState)
+    return {
+        "worker_id": state.worker_id,
+        "gpu_id": state.gpu_id,
+        "health_status": state.health_status.value,
+        "readiness_status": state.readiness_status.value,
+        "active_requests_current": state.active_requests,
+        "active_requests_peak": state.active_requests_peak,
+        "request_count": state.request_count,
+        "successful_request_count": state.completed_requests,
+        "failed_request_count": state.failed_requests,
+        "completed_input_tokens": state.completed_input_tokens,
+        "completed_output_tokens": state.completed_output_tokens,
+        "first_request_time": state.first_request_time,
+        "last_request_time": state.last_request_time,
+        "health_transitions": state.health_transitions,
+        "failover_count": state.failover_count,
+        "upstream_timeout_count": state.upstream_timeout_count,
+        "recent_latency_ewma_seconds": state.recent_latency_ewma,
+    }
+
+
+def _process_rss_bytes() -> int:
+    try:
+        for line in Path("/proc/self/status").read_text(encoding="utf-8").splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return 0
 
 
 def main() -> None:

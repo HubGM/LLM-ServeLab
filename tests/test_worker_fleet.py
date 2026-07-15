@@ -195,6 +195,38 @@ def test_least_active_uses_stable_tie_breaker_and_never_goes_negative() -> None:
     asyncio.run(scenario())
 
 
+def test_worker_run_metrics_track_peak_tokens_and_reset() -> None:
+    async def scenario() -> None:
+        registry, _, _ = make_registry()
+        await healthy(registry, "sglang-a")
+        await registry.acquire("sglang-a")
+        await registry.acquire("sglang-a")
+        await registry.release(
+            "sglang-a",
+            succeeded=True,
+            latency_seconds=0.1,
+            input_tokens=10,
+            output_tokens=4,
+        )
+        state = await registry.snapshot("sglang-a")
+        assert state.active_requests == 1
+        assert state.active_requests_peak == 2
+        assert state.completed_input_tokens == 10
+        assert state.completed_output_tokens == 4
+        await registry.reset_run_metrics()
+        reset = await registry.snapshot("sglang-a")
+        assert reset.active_requests == 1
+        assert reset.active_requests_peak == 1
+        assert reset.request_count == 0
+        assert reset.completed_requests == 0
+        await registry.release("sglang-a", succeeded=False, latency_seconds=0.1, timed_out=True)
+        final = await registry.snapshot("sglang-a")
+        assert final.active_requests == 0
+        assert final.upstream_timeout_count == 1
+
+    asyncio.run(scenario())
+
+
 def test_health_monitor_uses_failure_and_recovery_thresholds_and_stops() -> None:
     async def scenario() -> None:
         registry, first, _ = make_registry()

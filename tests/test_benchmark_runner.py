@@ -41,6 +41,7 @@ def test_runner_writes_all_result_files_with_mock_transport(monkeypatch) -> None
                 "requests.jsonl.gz",
                 "summary.json",
                 "report.md",
+                "gpu_gateway_samples.json.gz",
             }
         finally:
             shutil.rmtree(result.run_directory, ignore_errors=True)

@@ -79,6 +79,12 @@ FLEET_WORKER_ACTIVE_REQUESTS = Gauge(
     ["worker_id"],
 )
 
+FLEET_WORKER_ACTIVE_REQUESTS_PEAK = Gauge(
+    "servelab_worker_active_requests_peak",
+    "Per-run high-water mark of active gateway-owned requests per fleet worker.",
+    ["worker_id"],
+)
+
 FLEET_WORKER_HEALTH = Gauge(
     "servelab_worker_health",
     "Fleet worker health state (1 healthy, 0 otherwise).",
@@ -172,10 +178,11 @@ class Metrics:
         ).inc()
 
     def observe_fleet_worker_state(
-        self, worker_id: str, healthy: bool, active_requests: int
+        self, worker_id: str, healthy: bool, active_requests: int, active_peak: int = 0
     ) -> None:
         FLEET_WORKER_HEALTH.labels(worker_id=worker_id).set(1 if healthy else 0)
         FLEET_WORKER_ACTIVE_REQUESTS.labels(worker_id=worker_id).set(active_requests)
+        FLEET_WORKER_ACTIVE_REQUESTS_PEAK.labels(worker_id=worker_id).set(active_peak)
 
     def observe_fleet_worker_completion(
         self, worker_id: str, status: str, latency_seconds: float

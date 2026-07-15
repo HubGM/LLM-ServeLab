@@ -29,7 +29,7 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
     )
     parser.add_argument(
         "--workload",
-        choices=("synthetic", "shared_prefix", "multi_turn", "jsonl_trace"),
+        choices=("synthetic", "mixed", "shared_prefix", "multi_turn", "jsonl_trace"),
     )
     parser.add_argument("--input-len", type=int)
     parser.add_argument("--output-len", type=int)
@@ -64,6 +64,10 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
     parser.add_argument("--slo-tpot-ms", type=float)
     parser.add_argument("--slo-e2e-ms", type=float)
     parser.add_argument("--server-config", type=Path)
+    parser.add_argument("--observe-gpu-ids")
+    parser.add_argument("--observation-interval-seconds", type=float)
+    parser.add_argument("--runtime-metadata-path", type=Path)
+    parser.add_argument("--worker-id-hint")
     parser.set_defaults(
         url=None,
         mode="closed_loop",
@@ -98,6 +102,10 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
         slo_tpot_ms=None,
         slo_e2e_ms=None,
         server_config=None,
+        observe_gpu_ids="",
+        observation_interval_seconds=1.0,
+        runtime_metadata_path=None,
+        worker_id_hint=None,
     )
     if defaults:
         parser.set_defaults(**defaults)
@@ -169,6 +177,10 @@ def config_from_args(args: argparse.Namespace) -> BenchmarkConfig:
         slo=slo,
         server_config=args.server_config,
         results_root=RESULTS_ROOT,
+        observe_gpu_ids=_parse_gpu_ids(args.observe_gpu_ids),
+        observation_interval_seconds=args.observation_interval_seconds,
+        runtime_metadata_path=args.runtime_metadata_path,
+        worker_id_hint=args.worker_id_hint,
     )
 
 
@@ -200,6 +212,15 @@ def _milliseconds_to_seconds(value: float | None) -> float | None:
     if value <= 0:
         raise ValueError("SLO values must be greater than 0")
     return value / 1000.0
+
+
+def _parse_gpu_ids(value: str) -> tuple[int, ...]:
+    if not value:
+        return ()
+    try:
+        return tuple(int(item.strip()) for item in value.split(",") if item.strip())
+    except ValueError as exc:
+        raise ValueError("--observe-gpu-ids must be a comma-separated integer list") from exc
 
 
 if __name__ == "__main__":

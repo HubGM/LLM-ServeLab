@@ -62,6 +62,7 @@ def build_manifest(
     model_name: str,
     server_config: Path | None,
     disk_before: dict[str, Any],
+    runtime_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     git = _git_snapshot()
     sanitized_arguments = sanitize_arguments(arguments)
@@ -81,6 +82,17 @@ def build_manifest(
         "backend_name": backend_name,
         "model_name": model_name,
         "tokenizer": tokenizer,
+        "runtime": {
+            "benchmark": {
+                "python_version": sys.version,
+                "python_executable": sys.executable,
+            },
+            **(runtime_metadata or {}),
+        },
+        "model_config_sha256": (runtime_metadata or {}).get("model_config_sha256")
+        or _file_sha256(_local_config_path(model_name, "config.json")),
+        "tokenizer_config_sha256": (runtime_metadata or {}).get("tokenizer_config_sha256")
+        or _file_sha256(_local_config_path(str(tokenizer.get("name", "")), "tokenizer_config.json")),
         "seed": arguments.get("seed"),
         "workload": arguments.get("workload"),
         "warmup": {
@@ -124,6 +136,11 @@ def _file_sha256(path: Path | None) -> str | None:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _local_config_path(reference: str, filename: str) -> Path | None:
+    path = Path(reference)
+    return path / filename if path.is_dir() else None
 
 
 def _gpu_summary() -> list[dict[str, str]] | None:

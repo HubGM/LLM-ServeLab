@@ -13,7 +13,7 @@ from benchmark.tokenizer import BaseTokenizerAdapter
 
 
 LengthDistribution = Literal["fixed", "uniform", "normal", "lognormal"]
-WorkloadName = Literal["synthetic", "shared_prefix", "multi_turn", "jsonl_trace"]
+WorkloadName = Literal["synthetic", "mixed", "shared_prefix", "multi_turn", "jsonl_trace"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +98,17 @@ class SyntheticWorkloadGenerator:
         turn_id: int | None = None
 
         if workload == "synthetic":
+            messages = self._fit_messages([], target_input, index)
+        elif workload == "mixed":
+            # Fixed 50/30/20 cycling keeps all repeated runs on the same trace.
+            bucket = index % 10
+            if bucket < 5:
+                target_input, target_output, workload = 96, 24, "mixed:short"
+            elif bucket < 8:
+                target_input, target_output, workload = 384, 48, "mixed:medium"
+            else:
+                # Kept below the requested 1-2k suggestion for shared-server cost.
+                target_input, target_output, workload = 768, 64, "mixed:long"
             messages = self._fit_messages([], target_input, index)
         elif workload == "shared_prefix":
             group = index % self.config.prefix_groups
