@@ -1,0 +1,16 @@
+scenario: shared_prefix
+seed: 4101
+requests: 60
+input_tokens: 128
+shared_prefix_tokens: 96
+model_id: replay-model
+workers: [worker-a, worker-b]
+policies: [round_robin, least_active, ideal_prefix_affinity]
+sources: [TRACE_REPLAY, PREDICTED_INSERTION]
+arrival_interval_seconds: 0.1
+service_seconds: 0.25
+directory:
+  block_size: 16
+  block_size_source: estimated
+  ttl_seconds: 30
+  max_blocks: 10000

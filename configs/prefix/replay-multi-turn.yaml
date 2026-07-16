@@ -1,0 +1,17 @@
+scenario: multi_turn
+seed: 4201
+requests: 64
+sessions: 8
+input_tokens: 128
+shared_prefix_tokens: 48
+model_id: replay-model
+workers: [worker-a, worker-b]
+policies: [round_robin, least_active, ideal_prefix_affinity]
+sources: [TRACE_REPLAY, PREDICTED_INSERTION]
+arrival_interval_seconds: 0.1
+service_seconds: 0.25
+directory:
+  block_size: 16
+  block_size_source: estimated
+  ttl_seconds: 30
+  max_blocks: 10000

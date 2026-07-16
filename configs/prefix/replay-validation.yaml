@@ -1,0 +1,30 @@
+seed: 4301
+requests: 48
+input_tokens: 128
+shared_prefix_tokens: 96
+sessions: 8
+model_id: replay-model
+workers: [worker-a, worker-b]
+policies: [round_robin, least_active, ideal_prefix_affinity]
+sources: [TRACE_REPLAY, PREDICTED_INSERTION]
+arrival_interval_seconds: 0.1
+service_seconds: 0.25
+directory:
+  block_size: 16
+  block_size_source: estimated
+  ttl_seconds: 30
+  max_blocks: 10000
+scenarios:
+  - scenario: shared_prefix
+  - scenario: multi_turn
+    seed: 4302
+    shared_prefix_tokens: 48
+  - scenario: prefix_churn
+    seed: 4303
+    prefix_count: 12
+    directory:
+      max_blocks: 64
+  - scenario: worker_restart
+    seed: 4304
+    restart_at: 24
+    restart_worker: worker-a

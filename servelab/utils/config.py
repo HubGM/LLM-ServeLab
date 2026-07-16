@@ -57,10 +57,23 @@ class WorkerFleetConfig:
 
 
 @dataclass(frozen=True)
+class PrefixConfig:
+    shadow_enabled: bool = False
+    directory_mode: str = "approximate"
+    block_size: int = 16
+    block_size_source: str = "estimated"
+    directory_ttl_seconds: float = 15.0
+    max_blocks: int = 100_000
+    shadow_timeout_ms: float = 5.0
+    model_id: str = "configured-worker-model"
+
+
+@dataclass(frozen=True)
 class AppConfig:
     server: ServerConfig = ServerConfig()
     scheduler: SchedulerConfig = SchedulerConfig()
     backend: BackendConfig = BackendConfig()
+    prefix: PrefixConfig = PrefixConfig()
     worker: WorkerConfig | None = None
     fleet: WorkerFleetConfig | None = None
 
@@ -80,6 +93,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "mock_token_delay_ms": BackendConfig.mock_token_delay_ms,
         "worker_config": BackendConfig.worker_config,
         "worker_config_path": BackendConfig.worker_config_path,
+    },
+    "prefix": {
+        "shadow_enabled": PrefixConfig.shadow_enabled,
+        "directory_mode": PrefixConfig.directory_mode,
+        "block_size": PrefixConfig.block_size,
+        "block_size_source": PrefixConfig.block_size_source,
+        "directory_ttl_seconds": PrefixConfig.directory_ttl_seconds,
+        "max_blocks": PrefixConfig.max_blocks,
+        "shadow_timeout_ms": PrefixConfig.shadow_timeout_ms,
+        "model_id": PrefixConfig.model_id,
     },
 }
 
@@ -110,6 +133,29 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
     server_data = data.get("server", {})
     scheduler_data = data.get("scheduler", {})
     backend_data = data.get("backend", {})
+    prefix_data = data.get("prefix", {})
+
+    prefix_config = PrefixConfig(
+        shadow_enabled=bool(prefix_data.get("shadow_enabled", False)),
+        directory_mode=str(prefix_data.get("directory_mode", "approximate")).lower(),
+        block_size=int(prefix_data.get("block_size", 16)),
+        block_size_source=str(prefix_data.get("block_size_source", "estimated")).lower(),
+        directory_ttl_seconds=float(prefix_data.get("directory_ttl_seconds", 15.0)),
+        max_blocks=int(prefix_data.get("max_blocks", 100_000)),
+        shadow_timeout_ms=float(prefix_data.get("shadow_timeout_ms", 5.0)),
+        model_id=str(prefix_data.get("model_id", "configured-worker-model")),
+    )
+    if prefix_config.directory_mode not in {"approximate", "exact", "trace_replay"}:
+        raise ValueError("prefix.directory_mode must be approximate, exact, or trace_replay")
+    if prefix_config.block_size_source not in {"estimated", "backend_verified"}:
+        raise ValueError("prefix.block_size_source must be estimated or backend_verified")
+    if (
+        prefix_config.block_size <= 0
+        or prefix_config.directory_ttl_seconds <= 0
+        or prefix_config.max_blocks <= 0
+        or prefix_config.shadow_timeout_ms <= 0
+    ):
+        raise ValueError("prefix numeric settings must be greater than zero")
 
     return AppConfig(
         server=ServerConfig(
@@ -141,6 +187,7 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
                 else None
             ),
         ),
+        prefix=prefix_config,
         worker=_worker_config_from_mapping(data.get("worker")),
     )
 

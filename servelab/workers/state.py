@@ -26,6 +26,7 @@ class WorkerState:
     model: str
     base_url: str
     gpu_id: int | None
+    generation: int = 0
     health_status: HealthStatus = HealthStatus.STARTING
     readiness_status: HealthStatus = HealthStatus.STARTING
     active_requests: int = 0
@@ -80,6 +81,8 @@ class WorkerState:
         self.last_health_check = timestamp
         previous = (self.health_status, self.readiness_status, self.circuit_state)
         if health_ok and readiness_ok:
+            if previous[0] in {HealthStatus.UNHEALTHY, HealthStatus.DEGRADED}:
+                self.generation += 1
             self.consecutive_health_failures = 0
             self.consecutive_health_successes += 1
             self.last_success = timestamp

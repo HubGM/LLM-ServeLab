@@ -9,12 +9,18 @@ import httpx
 import pytest
 
 from servelab.core.metrics import Metrics, ROUTING_DECISIONS_TOTAL
+from servelab.prefix.block_hasher import TokenBlockHasher
+from servelab.prefix.directory import PrefixDirectory
+from servelab.prefix.shadow import ShadowPrefixAnalyzer
+from servelab.prefix.tokenizer import TokenizerFingerprint
+from servelab.prefix.types import DirectorySource
 from servelab.router import Router
 from servelab.server.app import _proxy_fleet_completion, create_app
 from servelab.utils.config import (
     AppConfig,
     BackendConfig,
     HealthCheckConfig,
+    PrefixConfig,
     SchedulerConfig,
     ServerConfig,
     WorkerConfig,
@@ -143,16 +149,23 @@ def fleet_config() -> WorkerFleetConfig:
     )
 
 
-def fleet_app(first: FakeWorker, second: FakeWorker):
+def fleet_app(
+    first: FakeWorker,
+    second: FakeWorker,
+    *,
+    shadow_analyzer: ShadowPrefixAnalyzer | None = None,
+):
     config = AppConfig(
         server=ServerConfig(),
         scheduler=SchedulerConfig(type="fcfs", max_batch_size=1),
         backend=BackendConfig(type="worker_fleet"),
+        prefix=PrefixConfig(shadow_enabled=shadow_analyzer is not None),
         fleet=fleet_config(),
     )
     return create_app(
         config=config,
         fleet_clients={"sglang-a": first, "sglang-b": second},
+        shadow_analyzer=shadow_analyzer,
     )
 
 
@@ -249,6 +262,7 @@ def test_health_monitor_uses_failure_and_recovery_thresholds_and_stops() -> None
         assert (await registry.snapshot("sglang-a")).health_status == HealthStatus.STARTING
         await monitor.check_once()
         assert (await registry.snapshot("sglang-a")).health_status == HealthStatus.HEALTHY
+        assert (await registry.snapshot("sglang-a")).generation == 1
         await monitor.start()
         assert monitor.running
         await monitor.stop()
@@ -356,3 +370,61 @@ def test_all_unhealthy_returns_503_and_timeout_releases_active_request() -> None
 def test_fleet_metric_labels_have_no_request_or_prompt_dimension() -> None:
     labels = set(ROUTING_DECISIONS_TOTAL._labelnames)
     assert labels == {"policy", "worker_id", "outcome"}
+
+
+def test_shadow_prefix_candidate_does_not_change_round_robin_worker() -> None:
+    class Tokenizer:
+        fingerprint = TokenizerFingerprint(
+            tokenizer_class="tests.Tokenizer",
+            tokenizer_config_hash="a" * 64,
+            vocabulary_hash="b" * 64,
+            chat_template_hash="c" * 64,
+            special_tokens_map_hash="d" * 64,
+            normalized_model_id="/models/model",
+        )
+
+        async def encode_payload(self, payload: dict[str, Any]) -> list[int]:
+            return list(range(1, 9))
+
+    async def scenario() -> None:
+        first = FakeWorker("sglang-a")
+        second = FakeWorker("sglang-b")
+        directory = PrefixDirectory()
+        hasher = TokenBlockHasher(2)
+        tokenizer = Tokenizer()
+        analyzer = ShadowPrefixAnalyzer(
+            directory=directory,
+            hasher=hasher,
+            tokenizer=tokenizer,
+            model_id="/models/model",
+            enabled=True,
+            timeout_ms=20,
+        )
+        chain = hasher.hash_prompt(
+            list(range(1, 9)),
+            model_id="/models/model",
+            tokenizer_fingerprint=tokenizer.fingerprint,
+        )
+        await directory.observe_chain(
+            "sglang-b",
+            chain,
+            source=DirectorySource.EXACT_EVENT,
+            generation=0,
+        )
+        app = fleet_app(first, second, shadow_analyzer=analyzer)
+        fleet = app.state.fleet
+        await healthy(fleet.registry, "sglang-a")
+        await healthy(fleet.registry, "sglang-b")
+        response = await _proxy_fleet_completion(
+            fleet=fleet,
+            metrics=Metrics(),
+            payload={"model": "/models/model", "messages": []},
+            request_id="shadow-only",
+        )
+        assert response.headers["x-servelab-worker-id"] == "sglang-a"
+        assert response.headers["x-servelab-shadow-best-worker-id"] == "sglang-b"
+        assert response.headers["x-servelab-shadow-reason"] == "shadow_better_prefix_candidate"
+        assert first.calls == 1
+        assert second.calls == 0
+
+    asyncio.run(scenario())

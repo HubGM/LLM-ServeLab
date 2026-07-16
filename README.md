@@ -268,6 +268,32 @@ See [`docs/ROUTER_DESIGN.md`](docs/ROUTER_DESIGN.md) and
 [`docs/TWO_WORKER_BASELINE.md`](docs/TWO_WORKER_BASELINE.md) for routing,
 metrics, safety, and interpretation limits.
 
+## Prefix Directory And Shadow KV Analysis
+
+Prompt 4A adds a token-block Prefix Directory and shadow-only KV locality
+analysis. It is disabled by default and does not change round-robin or
+least-active routing. The current fixed SGLang image contains KV event and
+cache-report code, but live event transport has not been enabled or verified;
+the default directory is therefore approximate and uses short TTLs.
+
+Run the CPU-only deterministic replay without starting a model Worker:
+
+```bash
+python scripts/replay_prefix_directory.py \
+  --config configs/prefix/replay-shared-prefix.yaml \
+  --output benchmark/results/prefix_shared_summary.json
+
+python scripts/replay_prefix_directory.py \
+  --config configs/prefix/replay-multi-turn.yaml \
+  --output benchmark/results/prefix_multi_turn_summary.json
+```
+
+Replay outputs contain only aggregate data. Estimated matched or saved tokens
+are not measured TTFT or throughput gains. See
+[`docs/PREFIX_DIRECTORY_DESIGN.md`](docs/PREFIX_DIRECTORY_DESIGN.md),
+[`docs/SGLANG_KV_CAPABILITY_REPORT.md`](docs/SGLANG_KV_CAPABILITY_REPORT.md),
+and [`docs/PREFIX_REPLAY_REPORT.md`](docs/PREFIX_REPLAY_REPORT.md).
+
 ## Run Tests
 
 ```bash

@@ -1,0 +1,627 @@
+{
+  "scenarios": [
+    {
+      "results": [
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 96,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.5,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.80": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 96,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.9791666666666666,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.80": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.875,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9791666666666666,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.734375,
+          "observed_prefill_tokens_matched": 4512,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 1,
+            "0.80": 47
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 48
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 96,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.5,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.40": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 96,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.9791666666666666,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.40": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.875,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9791666666666666,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.734375,
+          "observed_prefill_tokens_matched": 4512,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 1,
+            "0.40": 47
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 48
+          }
+        }
+      ],
+      "scenario": "shared_prefix",
+      "schema_version": "servelab-prefix-replay-v1",
+      "seed": 4301,
+      "trace_fingerprint": "a21842a142f8"
+    },
+    {
+      "results": [
+        {
+          "average_consecutive_matched_blocks": 3.875,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.484375,
+          "observed_prefill_tokens_matched": 2976,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 48,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.75,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.80": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 3.4166666666666665,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.4270833333333333,
+          "observed_prefill_tokens_matched": 2624,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 400,
+          "potential_better_worker_rate": 0.3541666666666667,
+          "shadow_agreement_rate": 0.6458333333333334,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.80": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 3.9375,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9791666666666666,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.4921875,
+          "observed_prefill_tokens_matched": 3024,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 1,
+            "0.80": 47
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 48
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 3.875,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.484375,
+          "observed_prefill_tokens_matched": 2976,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 48,
+          "potential_better_worker_rate": 0.020833333333333332,
+          "shadow_agreement_rate": 0.75,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.40": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 3.4166666666666665,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.4270833333333333,
+          "observed_prefill_tokens_matched": 2624,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 400,
+          "potential_better_worker_rate": 0.3541666666666667,
+          "shadow_agreement_rate": 0.6458333333333334,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.40": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 3.9375,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9791666666666666,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 0,
+          "matched_token_ratio": 0.4921875,
+          "observed_prefill_tokens_matched": 3024,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 1,
+            "0.40": 47
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 48
+          }
+        }
+      ],
+      "scenario": "multi_turn",
+      "schema_version": "servelab-prefix-replay-v1",
+      "seed": 4302,
+      "trace_fingerprint": "16d5b460ed5d"
+    },
+    {
+      "results": [
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 0.5208333333333334,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 0.5208333333333334,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 0.0,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.0,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 320,
+          "matched_token_ratio": 0.0,
+          "observed_prefill_tokens_matched": 0,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 48
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        }
+      ],
+      "scenario": "prefix_churn",
+      "schema_version": "servelab-prefix-replay-v1",
+      "seed": 4303,
+      "trace_fingerprint": "badca4c72deb"
+    },
+    {
+      "results": [
+        {
+          "average_consecutive_matched_blocks": 5.625,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9375,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 30,
+          "matched_token_ratio": 0.703125,
+          "observed_prefill_tokens_matched": 4320,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 192,
+          "potential_better_worker_rate": 0.041666666666666664,
+          "shadow_agreement_rate": 0.4791666666666667,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 3,
+            "0.80": 45
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.625,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9375,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 38,
+          "matched_token_ratio": 0.703125,
+          "observed_prefill_tokens_matched": 4320,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 192,
+          "potential_better_worker_rate": 0.041666666666666664,
+          "shadow_agreement_rate": 0.9583333333333334,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 3,
+            "0.80": 45
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "TRACE_REPLAY",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 54,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "TRACE_REPLAY",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.80": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.625,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9375,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 30,
+          "matched_token_ratio": 0.703125,
+          "observed_prefill_tokens_matched": 4320,
+          "policy": "round_robin",
+          "potential_additional_prefill_tokens_saved": 192,
+          "potential_better_worker_rate": 0.041666666666666664,
+          "shadow_agreement_rate": 0.4791666666666667,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 3,
+            "0.40": 45
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.625,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9375,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 38,
+          "matched_token_ratio": 0.703125,
+          "observed_prefill_tokens_matched": 4320,
+          "policy": "least_active",
+          "potential_additional_prefill_tokens_saved": 192,
+          "potential_better_worker_rate": 0.041666666666666664,
+          "shadow_agreement_rate": 0.9583333333333334,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 3,
+            "0.40": 45
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 32,
+            "worker-b": 16
+          }
+        },
+        {
+          "average_consecutive_matched_blocks": 5.75,
+          "average_full_blocks_per_request": 8.0,
+          "directory_hit_rate": 0.9583333333333334,
+          "directory_mode": "APPROXIMATE",
+          "estimate_warning": "Token savings are directory estimates, not measured TTFT or throughput gains.",
+          "eviction_count": 54,
+          "matched_token_ratio": 0.71875,
+          "observed_prefill_tokens_matched": 4416,
+          "policy": "ideal_prefix_affinity",
+          "potential_additional_prefill_tokens_saved": 0,
+          "potential_better_worker_rate": 0.0,
+          "shadow_agreement_rate": 1.0,
+          "source": "PREDICTED_INSERTION",
+          "source_confidence_distribution": {
+            "0.00": 2,
+            "0.40": 46
+          },
+          "stale_lookup_rate": 0.0,
+          "total_requests": 48,
+          "worker_locality_distribution": {
+            "worker-a": 24,
+            "worker-b": 24
+          }
+        }
+      ],
+      "scenario": "worker_restart",
+      "schema_version": "servelab-prefix-replay-v1",
+      "seed": 4304,
+      "trace_fingerprint": "5f7b52b8382e"
+    }
+  ],
+  "schema_version": "servelab-prefix-replay-suite-v1"
+}

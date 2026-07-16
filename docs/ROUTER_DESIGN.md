@@ -10,6 +10,12 @@ Prompt 3B implements only static registration, health filtering,
 round-robin, least-active, and one pre-output failover. It does not inspect or
 persist request prompts, prefixes, sessions, or model paths in metrics.
 
+Prompt 4A adds optional shadow prefix analysis. The existing policy still
+selects and acquires the real Worker first. Shadow then computes a
+counterfactual best-prefix Worker with a bounded deadline and cannot replace
+the selection. `PREDICTED_INSERTION` and `TRACE_REPLAY` directory entries are
+not real KV cache state and must remain shadow-only.
+
 ## Selection Policies
 
 `round_robin` sorts HEALTHY worker IDs and advances a private counter. It is
@@ -40,3 +46,10 @@ closed and the error is reported without switching workers.
 monotonic decision time, and a safe reason code. Future KV-locality and
 prefix-aware policies can add cache-locality features outside this decision
 record while preserving the same Registry acquisition and streaming lifecycle.
+
+The Prompt 4A interface exposes consecutive matched tokens, confidence,
+directory mode, estimated uncached prefill tokens, and current active requests.
+Prompt 4B may build a real load-and-prefix policy only after exact SGLang event
+transport, live page size, tokenizer/model identity, Worker generation, and
+tenant isolation are verified. Until then, no TTFT or throughput improvement
+is claimed.

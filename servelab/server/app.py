@@ -20,6 +20,12 @@ from servelab.backends.mock_backend import MockBackend
 from servelab.core.engine import LLMEngine
 from servelab.core.metrics import Metrics
 from servelab.core.scheduler import FCFSScheduler
+from servelab.prefix.block_hasher import TokenBlockHasher
+from servelab.prefix.directory import PrefixDirectory
+from servelab.prefix.metrics import PrefixMetrics
+from servelab.prefix.shadow import ShadowPrefixAnalyzer
+from servelab.prefix.tokenizer import UnavailablePromptTokenizer
+from servelab.prefix.types import BlockSizeSource, DirectoryMode, ShadowDecision
 from servelab.router import Router
 from servelab.router.decisions import RoutingDecision
 from servelab.server.schemas import (
@@ -37,6 +43,7 @@ from servelab.workers.errors import WorkerClientError
 from servelab.workers.health_monitor import WorkerHealthMonitor
 from servelab.workers.registry import WorkerRegistry
 from servelab.workers.sglang_client import SGLangWorkerClient
+from servelab.workers.state import WorkerState
 
 
 @dataclass(slots=True)
@@ -63,6 +70,7 @@ class _FleetRuntime:
     router: Router
     monitor: WorkerHealthMonitor
     limiter: _FleetLimiter
+    shadow: ShadowPrefixAnalyzer | None = None
 
 
 def create_app(
@@ -70,6 +78,7 @@ def create_app(
     config: AppConfig | None = None,
     worker_client: BaseWorkerClient | None = None,
     fleet_clients: dict[str, BaseWorkerClient] | None = None,
+    shadow_analyzer: ShadowPrefixAnalyzer | None = None,
 ) -> FastAPI:
     app_config = config or load_config(config_path)
     configure_logging(app_config.server.log_level)
@@ -79,6 +88,7 @@ def create_app(
         gateway_metrics,
         worker_client=worker_client,
         fleet_clients=fleet_clients,
+        shadow_analyzer=shadow_analyzer,
     )
     worker = configured_worker
 
@@ -100,6 +110,7 @@ def create_app(
     app.state.engine = engine
     app.state.worker = worker
     app.state.fleet = fleet
+    app.state.shadow_prefix_analyzer = fleet.shadow if fleet is not None else None
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -238,6 +249,7 @@ def _build_runtime(
     *,
     worker_client: BaseWorkerClient | None,
     fleet_clients: dict[str, BaseWorkerClient] | None,
+    shadow_analyzer: ShadowPrefixAnalyzer | None,
 ) -> tuple[LLMEngine | None, BaseWorkerClient | None, _FleetRuntime | None]:
     if config.scheduler.type != "fcfs":
         raise ValueError(f"Unsupported scheduler type: {config.scheduler.type}")
@@ -249,7 +261,13 @@ def _build_runtime(
     if config.backend.type == "worker_fleet":
         if config.fleet is None:
             raise ValueError("worker_fleet backend requires a fleet configuration")
-        return None, None, _build_fleet_runtime(config.fleet, metrics, fleet_clients)
+        return None, None, _build_fleet_runtime(
+            config.fleet,
+            metrics,
+            fleet_clients,
+            prefix_config=config.prefix,
+            shadow_analyzer=shadow_analyzer,
+        )
     if config.backend.type != "mock":
         raise ValueError(f"Unsupported backend type: {config.backend.type}")
 
@@ -262,7 +280,13 @@ def _build_fleet_runtime(
     config: WorkerFleetConfig,
     metrics: Metrics,
     supplied_clients: dict[str, BaseWorkerClient] | None,
+    *,
+    prefix_config: object,
+    shadow_analyzer: ShadowPrefixAnalyzer | None,
 ) -> _FleetRuntime:
+    from servelab.utils.config import PrefixConfig
+
+    assert isinstance(prefix_config, PrefixConfig)
     supplied_clients = supplied_clients or {}
     configured_ids = {worker.worker_id for worker in config.workers}
     unknown_ids = set(supplied_clients) - configured_ids
@@ -285,11 +309,44 @@ def _build_fleet_runtime(
             state.active_requests_peak,
         ),
     )
+    if shadow_analyzer is None and prefix_config.shadow_enabled:
+        prefix_metrics = PrefixMetrics()
+        mode = {
+            "exact": DirectoryMode.EXACT,
+            "trace_replay": DirectoryMode.TRACE_REPLAY,
+        }.get(prefix_config.directory_mode, DirectoryMode.APPROXIMATE)
+        block_source = (
+            BlockSizeSource.BACKEND_VERIFIED
+            if prefix_config.block_size_source == "backend_verified"
+            else BlockSizeSource.ESTIMATED
+        )
+        shadow_analyzer = ShadowPrefixAnalyzer(
+            directory=PrefixDirectory(
+                max_blocks=prefix_config.max_blocks,
+                default_ttl_seconds=prefix_config.directory_ttl_seconds,
+                mode=mode,
+                metrics=prefix_metrics,
+            ),
+            hasher=TokenBlockHasher(
+                prefix_config.block_size,
+                block_size_source=block_source,
+            ),
+            tokenizer=UnavailablePromptTokenizer(prefix_config.model_id),
+            model_id=prefix_config.model_id,
+            enabled=True,
+            timeout_ms=prefix_config.shadow_timeout_ms,
+            approximate_ttl_seconds=prefix_config.directory_ttl_seconds,
+            metrics=prefix_metrics,
+        )
+    elif shadow_analyzer is not None:
+        shadow_analyzer.enabled = prefix_config.shadow_enabled
+
     return _FleetRuntime(
         registry=registry,
         router=Router(config.routing_policy),
         monitor=WorkerHealthMonitor(registry, config.health),
         limiter=_FleetLimiter(maximum=config.max_gateway_concurrency),
+        shadow=shadow_analyzer,
     )
 
 
@@ -430,6 +487,7 @@ async def _proxy_fleet_completion(
                             upstream_stream,
                             started,
                             mode,
+                            payload,
                         ),
                         media_type="text/event-stream",
                         headers={
@@ -441,8 +499,14 @@ async def _proxy_fleet_completion(
 
                 response = await worker.generate(payload, request_id)
                 elapsed = time.perf_counter() - started
-                await _finish_fleet_attempt(
+                state = await _finish_fleet_attempt(
                     fleet, metrics, worker_id, succeeded=True, latency_seconds=elapsed, mode=mode
+                )
+                await _observe_shadow_completion(
+                    fleet,
+                    payload,
+                    worker_id=worker_id,
+                    generation=state.generation,
                 )
                 metrics.observe_gateway_overhead(worker_id, mode, elapsed)
                 return JSONResponse(
@@ -493,10 +557,19 @@ async def _acquire_fleet_worker(
             metrics.observe_routing_decision(
                 decision.policy, state.worker_id, "selected"
             )
+            shadow_decision = await _analyze_shadow(
+                fleet,
+                payload,
+                decision=decision,
+                candidates=candidates,
+            )
+            headers = _routing_headers(decision, state)
+            if shadow_decision is not None:
+                headers.update(_shadow_headers(shadow_decision))
             return (
                 fleet.registry.get(state.worker_id),
                 state.worker_id,
-                _routing_headers(decision, state),
+                headers,
             )
         excluded.add(decision.selected_worker_id)
         metrics.observe_routing_decision(
@@ -505,11 +578,8 @@ async def _acquire_fleet_worker(
 
 
 def _routing_headers(
-    decision: RoutingDecision, state: object
+    decision: RoutingDecision, state: WorkerState
 ) -> dict[str, str]:
-    from servelab.workers.state import WorkerState
-
-    assert isinstance(state, WorkerState)
     headers = {
         "X-Servelab-Routing-Policy": decision.policy,
         "X-Servelab-Routing-Reason": decision.safe_reason_code,
@@ -541,7 +611,7 @@ async def _finish_fleet_attempt(
     input_tokens: int = 0,
     output_tokens: int = 0,
     timed_out: bool = False,
-) -> None:
+) -> WorkerState:
     state = await fleet.registry.release(
         worker_id,
         succeeded=succeeded,
@@ -559,6 +629,7 @@ async def _finish_fleet_attempt(
         state.active_requests,
         state.active_requests_peak,
     )
+    return state
 
 
 async def _forward_fleet_stream(
@@ -569,6 +640,7 @@ async def _forward_fleet_stream(
     upstream_stream: WorkerStream,
     started: float,
     mode: str,
+    payload: dict[str, Any],
 ):
     succeeded = True
     try:
@@ -585,7 +657,7 @@ async def _forward_fleet_stream(
     finally:
         await upstream_stream.aclose()
         elapsed = time.perf_counter() - started
-        await _finish_fleet_attempt(
+        state = await _finish_fleet_attempt(
             fleet,
             metrics,
             worker_id,
@@ -593,8 +665,78 @@ async def _forward_fleet_stream(
             latency_seconds=elapsed,
             mode=mode,
         )
+        if succeeded:
+            await _observe_shadow_completion(
+                fleet,
+                payload,
+                worker_id=worker_id,
+                generation=state.generation,
+            )
         await fleet.limiter.release()
         metrics.dec_gateway_inflight()
+
+
+async def _analyze_shadow(
+    fleet: _FleetRuntime,
+    payload: dict[str, Any],
+    *,
+    decision: RoutingDecision,
+    candidates: tuple[object, ...],
+) -> ShadowDecision | None:
+    if fleet.shadow is None:
+        return None
+    try:
+        return await fleet.shadow.analyze_payload(
+            payload,
+            actual_worker_id=decision.selected_worker_id,
+            actual_policy=decision.policy,
+            healthy_workers=candidates,
+        )
+    except Exception:
+        return None
+
+
+async def _observe_shadow_completion(
+    fleet: _FleetRuntime,
+    payload: dict[str, Any],
+    *,
+    worker_id: str,
+    generation: int,
+) -> None:
+    if fleet.shadow is None:
+        return
+    try:
+        await fleet.shadow.observe_completion_payload(
+            payload,
+            worker_id=worker_id,
+            generation=generation,
+        )
+    except Exception:
+        return
+
+
+def _shadow_headers(decision: ShadowDecision) -> dict[str, str]:
+    headers = {
+        "X-Servelab-Shadow-Directory-Mode": decision.directory_mode.value,
+        "X-Servelab-Shadow-Actual-Matched-Tokens": str(
+            decision.actual_worker_matched_tokens
+        ),
+        "X-Servelab-Shadow-Best-Matched-Tokens": str(
+            decision.shadow_best_matched_tokens
+        ),
+        "X-Servelab-Shadow-Potential-Tokens": str(
+            decision.potential_additional_matched_tokens
+        ),
+        "X-Servelab-Shadow-Agreement": (
+            "true" if decision.decision_agreement else "false"
+        ),
+        "X-Servelab-Shadow-Reason": decision.safe_reason_code,
+    }
+    if decision.shadow_best_prefix_worker_id is not None:
+        headers["X-Servelab-Shadow-Best-Worker-ID"] = (
+            decision.shadow_best_prefix_worker_id
+        )
+    return headers
 
 
 async def _stream_chat(engine: LLMEngine, request: ChatCompletionRequest):

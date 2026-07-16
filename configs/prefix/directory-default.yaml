@@ -1,0 +1,10 @@
+directory:
+  mode: approximate
+  block_size: 16
+  block_size_source: estimated
+  ttl_seconds: 15
+  max_blocks: 100000
+shadow:
+  enabled: false
+  timeout_ms: 5
+  observation_source: PREDICTED_INSERTION
