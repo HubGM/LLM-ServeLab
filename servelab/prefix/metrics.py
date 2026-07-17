@@ -56,6 +56,52 @@ PREFIX_DIRECTORY_STALE_ENTRIES = Gauge(
     "servelab_prefix_directory_stale_entries",
     "Expired Prefix Directory entries awaiting cleanup.",
 )
+KV_EVENT_SOURCE_HEALTH = Gauge(
+    "servelab_kv_event_source_health",
+    "KV event source health (1 healthy, 0 not exact-usable).",
+    ["worker_id"],
+)
+KV_EVENT_LAG_SECONDS = Gauge(
+    "servelab_kv_event_lag_seconds",
+    "Latest publisher-to-consumer KV event transport lag.",
+    ["worker_id"],
+)
+KV_EVENT_SEQUENCE_GAPS = Gauge(
+    "servelab_kv_event_sequence_gaps",
+    "Cumulative sequence gaps observed by the current Gateway process.",
+    ["worker_id"],
+)
+KV_EVENT_DUPLICATES = Gauge(
+    "servelab_kv_event_duplicates",
+    "Cumulative duplicate event batches observed by the current Gateway process.",
+    ["worker_id"],
+)
+KV_EVENT_OUT_OF_ORDER = Gauge(
+    "servelab_kv_event_out_of_order",
+    "Cumulative out-of-order event batches observed by the current Gateway process.",
+    ["worker_id"],
+)
+KV_EVENT_RUNTIME_BLOCK_SIZE = Gauge(
+    "servelab_kv_event_runtime_block_size_tokens",
+    "Backend-verified KV event block size in tokens.",
+    ["worker_id"],
+)
+PREFIX_ROUTER_DECISION_SECONDS = Histogram(
+    "servelab_prefix_router_decision_seconds",
+    "Prefix routing context and decision latency.",
+    ["policy"],
+    buckets=(0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1),
+)
+PREFIX_ROUTER_FALLBACKS_TOTAL = Counter(
+    "servelab_prefix_router_fallbacks_total",
+    "Prefix router fallbacks by bounded reason code.",
+    ["policy", "reason"],
+)
+PREFIX_ROUTER_OVERRIDES_TOTAL = Counter(
+    "servelab_prefix_router_overrides_total",
+    "Requests selected by an active prefix routing policy.",
+    ["policy"],
+)
 
 
 class PrefixMetrics:
@@ -92,6 +138,41 @@ class PrefixMetrics:
         PREFIX_SHADOW_POTENTIAL_TOKENS.observe(
             decision.potential_additional_matched_tokens
         )
+
+    def observe_event_health(self, snapshot: Any) -> None:
+        worker_id = snapshot.worker_id
+        KV_EVENT_SOURCE_HEALTH.labels(worker_id=worker_id).set(
+            1 if snapshot.state.value == "HEALTHY" and snapshot.block_size_verified else 0
+        )
+        KV_EVENT_LAG_SECONDS.labels(worker_id=worker_id).set(
+            snapshot.event_lag_seconds or 0.0
+        )
+        KV_EVENT_SEQUENCE_GAPS.labels(worker_id=worker_id).set(
+            snapshot.sequence_gap_count
+        )
+        KV_EVENT_DUPLICATES.labels(worker_id=worker_id).set(snapshot.duplicate_count)
+        KV_EVENT_OUT_OF_ORDER.labels(worker_id=worker_id).set(
+            snapshot.out_of_order_count
+        )
+        KV_EVENT_RUNTIME_BLOCK_SIZE.labels(worker_id=worker_id).set(
+            snapshot.runtime_block_size or 0
+        )
+
+    def observe_router_decision(
+        self,
+        *,
+        policy: str,
+        seconds: float,
+        fallback_used: bool,
+        reason: str,
+    ) -> None:
+        PREFIX_ROUTER_DECISION_SECONDS.labels(policy=policy).observe(seconds)
+        if fallback_used:
+            PREFIX_ROUTER_FALLBACKS_TOTAL.labels(
+                policy=policy, reason=reason
+            ).inc()
+        else:
+            PREFIX_ROUTER_OVERRIDES_TOTAL.labels(policy=policy).inc()
 
     def set_directory_state(
         self,

@@ -1,0 +1,21 @@
+server: {host: 127.0.0.1, port: 18781, log_level: warning}
+scheduler: {type: fcfs, max_batch_size: 1}
+backend: {type: worker_fleet, worker_config: configs/workers/sglang-4b-two-workers-least-active.yaml}
+prefix:
+  shadow_enabled: false
+  live_event_enabled: true
+  routing_mode: active
+  active_policy: prefix_affinity
+  tokenizer_path: /lfs1/users/chyan/models/Qwen3-8B
+  model_id: /lfs1/users/chyan/models/Qwen3-8B
+  directory_mode: exact
+  block_size: 16
+  block_size_source: backend_verified
+  directory_ttl_seconds: 300
+  max_blocks: 100000
+  router_decision_timeout_ms: 20
+  prefill_tokens_per_second: 1280
+  decode_tokens_per_second: 34
+  active_request_cost_seconds: 1.0
+  queued_request_cost_seconds: 0.05
+  canary_slo_seconds: 2.0

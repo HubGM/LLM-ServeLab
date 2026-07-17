@@ -53,6 +53,22 @@ def test_repeat_seed_changes_trace_without_changing_fixed_lengths() -> None:
     assert first.request_index == second.request_index == 0
 
 
+def test_no_shared_prefix_uses_distinct_request_leading_content() -> None:
+    config = WorkloadConfig(
+        workload="no_shared_prefix",
+        input_len=64,
+        output_len=8,
+        seed=99,
+    )
+    generator = build_workload_generator(config, DummyTokenizer())
+    first = generator.next_item(0)
+    second = generator.next_item(1)
+    first_words = first.messages[0]["content"].split()
+    second_words = second.messages[0]["content"].split()
+    assert first_words[0] != second_words[0]
+    assert set(first_words).isdisjoint(second_words)
+
+
 def test_shared_prefix_records_prefix_identity_and_length() -> None:
     config = WorkloadConfig(
         workload="shared_prefix",

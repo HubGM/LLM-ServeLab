@@ -1,0 +1,4 @@
+server: {host: 127.0.0.1, port: 18781, log_level: warning}
+scheduler: {type: fcfs, max_batch_size: 1}
+backend: {type: worker_fleet, worker_config: configs/workers/sglang-4b-two-workers-round-robin.yaml}
+prefix: {shadow_enabled: false, live_event_enabled: false}

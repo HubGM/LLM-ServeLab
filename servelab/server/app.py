@@ -24,10 +24,22 @@ from servelab.prefix.block_hasher import TokenBlockHasher
 from servelab.prefix.directory import PrefixDirectory
 from servelab.prefix.metrics import PrefixMetrics
 from servelab.prefix.shadow import ShadowPrefixAnalyzer
-from servelab.prefix.tokenizer import UnavailablePromptTokenizer
+from servelab.prefix.sglang_event_source import (
+    SGLangEventDirectoryBridge,
+    SGLangKVEventSource,
+)
+from servelab.prefix.event_health import EventHealthTracker
+from servelab.prefix.tokenizer import (
+    HuggingFacePromptTokenizer,
+    UnavailablePromptTokenizer,
+)
 from servelab.prefix.types import BlockSizeSource, DirectoryMode, ShadowDecision
 from servelab.router import Router
+from servelab.router.canary import PrefixRoutingMode
 from servelab.router.decisions import RoutingDecision
+from servelab.router.live_prefix import LivePrefixRoutingRuntime, LiveShadowDecision
+from servelab.router.load_and_prefix import LoadAndPrefixCostModel, LoadAndPrefixRouter
+from servelab.router.prefix_affinity import PrefixAffinityRouter
 from servelab.server.schemas import (
     ChatCompletionChoice,
     ChatCompletionRequest,
@@ -71,6 +83,7 @@ class _FleetRuntime:
     monitor: WorkerHealthMonitor
     limiter: _FleetLimiter
     shadow: ShadowPrefixAnalyzer | None = None
+    live_prefix: LivePrefixRoutingRuntime | None = None
 
 
 def create_app(
@@ -95,10 +108,14 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if fleet is not None:
+            if fleet.live_prefix is not None:
+                await fleet.live_prefix.start()
             await fleet.monitor.start()
         yield
         if fleet is not None:
             await fleet.monitor.stop()
+            if fleet.live_prefix is not None:
+                await fleet.live_prefix.stop()
             await fleet.registry.aclose()
         if engine is not None:
             await engine.shutdown()
@@ -111,6 +128,7 @@ def create_app(
     app.state.worker = worker
     app.state.fleet = fleet
     app.state.shadow_prefix_analyzer = fleet.shadow if fleet is not None else None
+    app.state.live_prefix_runtime = fleet.live_prefix if fleet is not None else None
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -153,6 +171,20 @@ def create_app(
             "process_cpu_seconds": usage.ru_utime + usage.ru_stime,
             "rss_bytes": _process_rss_bytes(),
             "timestamp_monotonic": time.monotonic(),
+        }
+
+    @app.get("/_servelab/prefix/health")
+    async def prefix_health() -> dict[str, object]:
+        if fleet is None or fleet.live_prefix is None:
+            return {"enabled": False, "workers": {}}
+        status = await fleet.live_prefix.status_snapshot()
+        return {
+            "enabled": True,
+            "mode": fleet.live_prefix.mode.value,
+            "policy": fleet.live_prefix.policy,
+            "canary_enabled": fleet.live_prefix.guard.enabled,
+            "canary_disable_reason": fleet.live_prefix.guard.disable_reason,
+            **status,
         }
 
     @app.get("/v1/models")
@@ -347,6 +379,104 @@ def _build_fleet_runtime(
         monitor=WorkerHealthMonitor(registry, config.health),
         limiter=_FleetLimiter(maximum=config.max_gateway_concurrency),
         shadow=shadow_analyzer,
+        live_prefix=_build_live_prefix_runtime(
+            config,
+            prefix_config,
+        ),
+    )
+
+
+def _build_live_prefix_runtime(
+    fleet_config: WorkerFleetConfig,
+    prefix_config: object,
+) -> LivePrefixRoutingRuntime | None:
+    from servelab.utils.config import PrefixConfig
+
+    assert isinstance(prefix_config, PrefixConfig)
+    if not prefix_config.live_event_enabled:
+        return None
+    if prefix_config.tokenizer_path is None:
+        raise ValueError("prefix.tokenizer_path is required for live KV routing")
+    missing_endpoints = [
+        worker.worker_id
+        for worker in fleet_config.workers
+        if not worker.kv_event_endpoint
+    ]
+    if missing_endpoints:
+        raise ValueError(
+            f"live KV routing requires event endpoints for: {missing_endpoints}"
+        )
+    try:
+        from transformers import AutoTokenizer
+    except ImportError as exc:
+        raise RuntimeError(
+            "transformers is required for live backend-compatible tokenization"
+        ) from exc
+    tokenizer_impl = AutoTokenizer.from_pretrained(
+        prefix_config.tokenizer_path,
+        local_files_only=True,
+        trust_remote_code=True,
+    )
+    tokenizer = HuggingFacePromptTokenizer(
+        tokenizer_impl,
+        prefix_config.model_id,
+    )
+    prefix_metrics = PrefixMetrics()
+    directory = PrefixDirectory(
+        max_blocks=prefix_config.max_blocks,
+        default_ttl_seconds=prefix_config.directory_ttl_seconds,
+        mode=DirectoryMode.EXACT,
+        metrics=prefix_metrics,
+    )
+    sources: dict[str, SGLangKVEventSource] = {}
+    bridges: dict[str, SGLangEventDirectoryBridge] = {}
+    health: dict[str, EventHealthTracker] = {}
+    for worker in fleet_config.workers:
+        tracker = EventHealthTracker(worker.worker_id)
+        bridge = SGLangEventDirectoryBridge(
+            worker_id=worker.worker_id,
+            directory=directory,
+            health=tracker,
+            model_id=prefix_config.model_id,
+            tokenizer_fingerprint=tokenizer.fingerprint,
+            tenant_cache_salt=None,
+            exact_ttl_seconds=prefix_config.directory_ttl_seconds,
+        )
+        health[worker.worker_id] = tracker
+        bridges[worker.worker_id] = bridge
+        assert worker.kv_event_endpoint is not None
+        sources[worker.worker_id] = SGLangKVEventSource(
+            endpoint=worker.kv_event_endpoint,
+            topic=worker.kv_event_topic,
+            bridge=bridge,
+            health=tracker,
+            metrics=prefix_metrics,
+        )
+    cost_model = LoadAndPrefixCostModel(
+        active_request_cost_seconds=prefix_config.active_request_cost_seconds,
+        queued_request_cost_seconds=prefix_config.queued_request_cost_seconds,
+        stale_base_penalty_seconds=prefix_config.active_request_cost_seconds,
+        stale_age_penalty_seconds_per_second=0.01,
+        low_confidence_penalty_seconds=prefix_config.active_request_cost_seconds,
+        error_penalty_seconds=2.0 * prefix_config.active_request_cost_seconds,
+    )
+    return LivePrefixRoutingRuntime(
+        directory=directory,
+        tokenizer=tokenizer,
+        model_id=prefix_config.model_id,
+        sources=sources,
+        bridges=bridges,
+        health=health,
+        mode=PrefixRoutingMode(prefix_config.routing_mode),
+        policy=prefix_config.active_policy,
+        prefix_router=PrefixAffinityRouter(),
+        load_router=LoadAndPrefixRouter(cost_model),
+        canary_fraction=prefix_config.canary_fraction,
+        decision_timeout_seconds=prefix_config.router_decision_timeout_ms / 1000,
+        prefill_tokens_per_second=prefix_config.prefill_tokens_per_second,
+        decode_tokens_per_second=prefix_config.decode_tokens_per_second,
+        canary_slo_seconds=prefix_config.canary_slo_seconds,
+        metrics=prefix_metrics,
     )
 
 
@@ -461,11 +591,17 @@ async def _proxy_fleet_completion(
     previous_reason: str | None = None
     try:
         for attempt in range(2):
-            selection = await _acquire_fleet_worker(fleet, metrics, payload, excluded)
+            selection = await _acquire_fleet_worker(
+                fleet,
+                metrics,
+                payload,
+                excluded,
+                stable_session_key=_stable_session_key(payload, request_id),
+            )
             if selection is None:
                 metrics.inc_no_healthy_worker()
                 raise HTTPException(status_code=503, detail="No healthy workers available")
-            worker, worker_id, routing_headers = selection
+            worker, worker_id, routing_headers, routing_policy = selection
             if previous_worker_id is not None and previous_reason is not None:
                 metrics.inc_fleet_failover(previous_worker_id, worker_id, previous_reason)
                 await fleet.registry.record_failover(previous_worker_id)
@@ -488,6 +624,7 @@ async def _proxy_fleet_completion(
                             started,
                             mode,
                             payload,
+                            routing_policy,
                         ),
                         media_type="text/event-stream",
                         headers={
@@ -500,7 +637,13 @@ async def _proxy_fleet_completion(
                 response = await worker.generate(payload, request_id)
                 elapsed = time.perf_counter() - started
                 state = await _finish_fleet_attempt(
-                    fleet, metrics, worker_id, succeeded=True, latency_seconds=elapsed, mode=mode
+                    fleet,
+                    metrics,
+                    worker_id,
+                    succeeded=True,
+                    latency_seconds=elapsed,
+                    mode=mode,
+                    routing_policy=routing_policy,
                 )
                 await _observe_shadow_completion(
                     fleet,
@@ -527,6 +670,7 @@ async def _proxy_fleet_completion(
                     latency_seconds=elapsed,
                     mode=mode,
                     timed_out=exc.error_type == "timeout",
+                    routing_policy=routing_policy,
                 )
                 metrics.inc_upstream_error(worker_id, exc.error_type)
                 excluded.add(worker_id)
@@ -546,12 +690,30 @@ async def _acquire_fleet_worker(
     metrics: Metrics,
     payload: dict[str, Any],
     excluded: set[str],
-) -> tuple[BaseWorkerClient, str, dict[str, str]] | None:
+    *,
+    stable_session_key: str,
+) -> tuple[BaseWorkerClient, str, dict[str, str], str] | None:
     while True:
         candidates = await fleet.registry.healthy_workers(excluded)
         if not candidates:
             return None
         decision = fleet.router.select_worker(payload, candidates)
+        if (
+            fleet.live_prefix is not None
+            and fleet.live_prefix.mode is not PrefixRoutingMode.SHADOW
+        ):
+            prefix_decision = await fleet.live_prefix.select_worker(
+                payload=payload,
+                workers=candidates,
+                stable_session_key=stable_session_key,
+            )
+            if prefix_decision.selected_worker_id:
+                decision = RoutingDecision(
+                    selected_worker_id=prefix_decision.selected_worker_id,
+                    policy=prefix_decision.policy,
+                    candidate_count=prefix_decision.candidate_count,
+                    safe_reason_code=prefix_decision.safe_reason_code,
+                )
         state = await fleet.registry.acquire(decision.selected_worker_id)
         if state is not None:
             metrics.observe_routing_decision(
@@ -566,10 +728,19 @@ async def _acquire_fleet_worker(
             headers = _routing_headers(decision, state)
             if shadow_decision is not None:
                 headers.update(_shadow_headers(shadow_decision))
+            live_shadow = await _analyze_live_shadow(
+                fleet,
+                payload,
+                decision=decision,
+                candidates=candidates,
+            )
+            if live_shadow is not None:
+                headers.update(_live_shadow_headers(live_shadow))
             return (
                 fleet.registry.get(state.worker_id),
                 state.worker_id,
                 headers,
+                decision.policy,
             )
         excluded.add(decision.selected_worker_id)
         metrics.observe_routing_decision(
@@ -611,6 +782,7 @@ async def _finish_fleet_attempt(
     input_tokens: int = 0,
     output_tokens: int = 0,
     timed_out: bool = False,
+    routing_policy: str = "unknown",
 ) -> WorkerState:
     state = await fleet.registry.release(
         worker_id,
@@ -629,6 +801,12 @@ async def _finish_fleet_attempt(
         state.active_requests,
         state.active_requests_peak,
     )
+    if fleet.live_prefix is not None:
+        fleet.live_prefix.record_outcome(
+            routing_policy=routing_policy,
+            succeeded=succeeded,
+            latency_seconds=latency_seconds,
+        )
     return state
 
 
@@ -641,6 +819,7 @@ async def _forward_fleet_stream(
     started: float,
     mode: str,
     payload: dict[str, Any],
+    routing_policy: str,
 ):
     succeeded = True
     try:
@@ -664,6 +843,7 @@ async def _forward_fleet_stream(
             succeeded=succeeded,
             latency_seconds=elapsed,
             mode=mode,
+            routing_policy=routing_policy,
         )
         if succeeded:
             await _observe_shadow_completion(
@@ -691,6 +871,25 @@ async def _analyze_shadow(
             actual_worker_id=decision.selected_worker_id,
             actual_policy=decision.policy,
             healthy_workers=candidates,
+        )
+    except Exception:
+        return None
+
+
+async def _analyze_live_shadow(
+    fleet: _FleetRuntime,
+    payload: dict[str, Any],
+    *,
+    decision: RoutingDecision,
+    candidates: tuple[WorkerState, ...],
+) -> LiveShadowDecision | None:
+    if fleet.live_prefix is None:
+        return None
+    try:
+        return await fleet.live_prefix.shadow_decision(
+            payload=payload,
+            workers=candidates,
+            actual_worker_id=decision.selected_worker_id,
         )
     except Exception:
         return None
@@ -737,6 +936,29 @@ def _shadow_headers(decision: ShadowDecision) -> dict[str, str]:
             decision.shadow_best_prefix_worker_id
         )
     return headers
+
+
+def _live_shadow_headers(decision: LiveShadowDecision) -> dict[str, str]:
+    return {
+        "X-Servelab-Live-Shadow-Worker-ID": decision.selected_worker_id,
+        "X-Servelab-Live-Shadow-Matched-Tokens": str(
+            decision.matched_prefix_tokens
+        ),
+        "X-Servelab-Live-Actual-Matched-Tokens": str(
+            decision.actual_worker_matched_tokens
+        ),
+        "X-Servelab-Live-Exact-Usable": (
+            "true" if decision.exact_usable else "false"
+        ),
+        "X-Servelab-Live-Shadow-Reason": decision.safe_reason_code,
+    }
+
+
+def _stable_session_key(payload: dict[str, Any], request_id: str) -> str:
+    user = payload.get("user")
+    if isinstance(user, str) and 0 < len(user) <= 128:
+        return user
+    return request_id
 
 
 async def _stream_chat(engine: LLMEngine, request: ChatCompletionRequest):

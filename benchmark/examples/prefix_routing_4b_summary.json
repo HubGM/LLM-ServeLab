@@ -1,0 +1,2845 @@
+{
+  "analysis_valid_runs": 72,
+  "classification": "PRIORITIZED_4B_MATRIX_THREE_REPEATS",
+  "conditions": {
+    "multi_turn_interleaved|L12|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.1991423323052004,
+          "bootstrap_mean_ci95_low": 1.0274319966556504,
+          "count": 3,
+          "max": 1.1991423323052004,
+          "mean": 1.0950016255180042,
+          "median": 1.0584305475931615,
+          "min": 1.0274319966556504,
+          "stddev": 0.09151061494525628
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.2609856245107949,
+          "bootstrap_mean_ci95_low": 1.1095404548104852,
+          "count": 3,
+          "max": 1.2609856245107949,
+          "mean": 1.1603641734458505,
+          "median": 1.1105664410162717,
+          "min": 1.1095404548104852,
+          "stddev": 0.08714224275708567
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 11.375,
+          "count": 3,
+          "max": 12.0,
+          "mean": 11.791666666666666,
+          "median": 12.0,
+          "min": 11.375,
+          "stddev": 0.3608439182435161
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 287.4074074074074,
+          "bootstrap_mean_ci95_low": 281.4,
+          "count": 3,
+          "max": 287.4074074074074,
+          "mean": 283.60246913580244,
+          "median": 282.0,
+          "min": 281.4,
+          "stddev": 3.3088013597136605
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 0.9479166666666666,
+          "count": 3,
+          "max": 1.0,
+          "mean": 0.9826388888888888,
+          "median": 1.0,
+          "min": 0.9479166666666666,
+          "stddev": 0.03007032652029303
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03330766704804715,
+          "bootstrap_mean_ci95_low": 0.03047306649762416,
+          "count": 3,
+          "max": 0.03330766704804715,
+          "mean": 0.031569097084694256,
+          "median": 0.030926557708411448,
+          "min": 0.03047306649762416,
+          "stddev": 0.0015226236263995111
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03614609760322397,
+          "bootstrap_mean_ci95_low": 0.03152729478859973,
+          "count": 3,
+          "max": 0.03614609760322397,
+          "mean": 0.03310006369726472,
+          "median": 0.03162679869997045,
+          "min": 0.03152729478859973,
+          "stddev": 0.002638411865930823
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.14058485452551395,
+          "bootstrap_mean_ci95_low": 0.11552654218394309,
+          "count": 3,
+          "max": 0.14058485452551395,
+          "mean": 0.12413294632763912,
+          "median": 0.11628744227346033,
+          "min": 0.11552654218394309,
+          "stddev": 0.014252849004673855
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2782554703298956,
+          "bootstrap_mean_ci95_low": 0.13616880371700962,
+          "count": 3,
+          "max": 0.2782554703298956,
+          "mean": 0.18445361657844228,
+          "median": 0.13893657568842163,
+          "min": 0.13616880371700962,
+          "stddev": 0.08124657510214331
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L12|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.9367994036292657,
+          "bootstrap_mean_ci95_low": 1.0175974238663912,
+          "count": 3,
+          "max": 1.9367994036292657,
+          "mean": 1.324443374061957,
+          "median": 1.018933294690214,
+          "min": 1.0175974238663912,
+          "stddev": 0.5303162983996377
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 2.4120115619618447,
+          "bootstrap_mean_ci95_low": 1.0608015495119614,
+          "count": 3,
+          "max": 2.4120115619618447,
+          "mean": 1.5126416099490596,
+          "median": 1.065111718373373,
+          "min": 1.0608015495119614,
+          "stddev": 0.7788802073018115
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 8.75,
+          "count": 3,
+          "max": 12.0,
+          "mean": 10.875,
+          "median": 11.875,
+          "min": 8.75,
+          "stddev": 1.8413649828320293
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 285.6363636363636,
+          "bootstrap_mean_ci95_low": 283.0,
+          "count": 3,
+          "max": 285.6363636363636,
+          "mean": 284.75757575757575,
+          "median": 285.6363636363636,
+          "min": 283.0,
+          "stddev": 1.5221052551362801
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 9.0,
+          "bootstrap_mean_ci95_low": 3.8181818181818183,
+          "count": 3,
+          "max": 9.0,
+          "mean": 5.545454545454546,
+          "median": 3.8181818181818183,
+          "min": 3.8181818181818183,
+          "stddev": 2.9917241221644244
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 0.7291666666666666,
+          "count": 3,
+          "max": 1.0,
+          "mean": 0.90625,
+          "median": 0.9895833333333334,
+          "min": 0.7291666666666666,
+          "stddev": 0.15344708190266915
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.0455691373584071,
+          "bootstrap_mean_ci95_low": 0.029642792133193825,
+          "count": 3,
+          "max": 0.0455691373584071,
+          "mean": 0.03496149211736416,
+          "median": 0.029672546860491558,
+          "min": 0.029642792133193825,
+          "stddev": 0.00918650229988622
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.06905759935147097,
+          "bootstrap_mean_ci95_low": 0.03029228407183602,
+          "count": 3,
+          "max": 0.06905759935147097,
+          "mean": 0.04326716726996324,
+          "median": 0.03045161838658274,
+          "min": 0.03029228407183602,
+          "stddev": 0.022335311438820622
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.42340788268484175,
+          "bootstrap_mean_ci95_low": 0.13263604207895696,
+          "count": 3,
+          "max": 0.42340788268484175,
+          "mean": 0.22984228651815405,
+          "median": 0.13348293479066342,
+          "min": 0.13263604207895696,
+          "stddev": 0.16763325839862508
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.8880829221336165,
+          "bootstrap_mean_ci95_low": 0.19390097779687493,
+          "count": 3,
+          "max": 0.8880829221336165,
+          "mean": 0.4260029215210426,
+          "median": 0.1960248646326363,
+          "min": 0.19390097779687493,
+          "stddev": 0.40017442815403637
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L12|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0134555399417877,
+          "bootstrap_mean_ci95_low": 1.0123346550390124,
+          "count": 3,
+          "max": 1.0134555399417877,
+          "mean": 1.0130641023861244,
+          "median": 1.0134021121775731,
+          "min": 1.0123346550390124,
+          "stddev": 0.0006322845132167899
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0597448148066175,
+          "bootstrap_mean_ci95_low": 1.0538239719346163,
+          "count": 3,
+          "max": 1.0597448148066175,
+          "mean": 1.0560337003010012,
+          "median": 1.0545323141617697,
+          "min": 1.0538239719346163,
+          "stddev": 0.0032333752230508587
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 285.6363636363636,
+          "bootstrap_mean_ci95_low": 285.6363636363636,
+          "count": 3,
+          "max": 285.6363636363636,
+          "mean": 285.6363636363636,
+          "median": 285.6363636363636,
+          "min": 285.6363636363636,
+          "stddev": 0.0
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 3.8181818181818183,
+          "bootstrap_mean_ci95_low": 3.8181818181818183,
+          "count": 3,
+          "max": 3.8181818181818183,
+          "mean": 3.8181818181818183,
+          "median": 3.8181818181818183,
+          "min": 3.8181818181818183,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.02947307887276815,
+          "bootstrap_mean_ci95_low": 0.02944561628805053,
+          "count": 3,
+          "max": 0.02947307887276815,
+          "mean": 0.029461107626106712,
+          "median": 0.029464627717501454,
+          "min": 0.02944561628805053,
+          "stddev": 1.4065620228544173e-05
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.030396073702872995,
+          "bootstrap_mean_ci95_low": 0.030124469484472945,
+          "count": 3,
+          "max": 0.030396073702872995,
+          "mean": 0.03025804476421927,
+          "median": 0.030253591105311863,
+          "min": 0.030124469484472945,
+          "stddev": 0.000135856870166448
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.13533470768015832,
+          "bootstrap_mean_ci95_low": 0.12087818561121821,
+          "count": 3,
+          "max": 0.13533470768015832,
+          "mean": 0.12818077369593084,
+          "median": 0.12832942779641598,
+          "min": 0.12087818561121821,
+          "stddev": 0.007229407383294383
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1930790990591049,
+          "bootstrap_mean_ci95_low": 0.18006551554426548,
+          "count": 3,
+          "max": 0.1930790990591049,
+          "mean": 0.18713641806195178,
+          "median": 0.18826463958248493,
+          "min": 0.18006551554426548,
+          "stddev": 0.006579741774870096
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L12|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0114646026631817,
+          "bootstrap_mean_ci95_low": 1.010758770746179,
+          "count": 3,
+          "max": 1.0114646026631817,
+          "mean": 1.0112109961919487,
+          "median": 1.0114096151664853,
+          "min": 1.010758770746179,
+          "stddev": 0.00039260259366114214
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.059839970897883,
+          "bootstrap_mean_ci95_low": 1.0359216765500603,
+          "count": 3,
+          "max": 1.059839970897883,
+          "mean": 1.0467670578354347,
+          "median": 1.0445395260583608,
+          "min": 1.0359216765500603,
+          "stddev": 0.012113737015912016
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 285.6363636363636,
+          "bootstrap_mean_ci95_low": 285.6363636363636,
+          "count": 3,
+          "max": 285.6363636363636,
+          "mean": 285.6363636363636,
+          "median": 285.6363636363636,
+          "min": 285.6363636363636,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.0298835743338831,
+          "bootstrap_mean_ci95_low": 0.029673400785653822,
+          "count": 3,
+          "max": 0.0298835743338831,
+          "mean": 0.029796437148795894,
+          "median": 0.02983233632685076,
+          "min": 0.029673400785653822,
+          "stddev": 0.0001095892026277335
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03073803727710319,
+          "bootstrap_mean_ci95_low": 0.030588428620549456,
+          "count": 3,
+          "max": 0.03073803727710319,
+          "mean": 0.0306708602725418,
+          "median": 0.03068611491997275,
+          "min": 0.030588428620549456,
+          "stddev": 7.596193606099879e-05
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.11490580812096596,
+          "bootstrap_mean_ci95_low": 0.1104614328360185,
+          "count": 3,
+          "max": 0.11490580812096596,
+          "mean": 0.11252045740062992,
+          "median": 0.11219413124490529,
+          "min": 0.1104614328360185,
+          "stddev": 0.002240085821636183
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.13952050332445642,
+          "bootstrap_mean_ci95_low": 0.13728032417129715,
+          "count": 3,
+          "max": 0.13952050332445642,
+          "mean": 0.1386252182768657,
+          "median": 0.13907482733484347,
+          "min": 0.13728032417129715,
+          "stddev": 0.001185838053160761
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L20|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2644239057321103,
+          "bootstrap_mean_ci95_low": 1.2296439323807136,
+          "count": 3,
+          "max": 1.2644239057321103,
+          "mean": 1.24321157176358,
+          "median": 1.2355668771779165,
+          "min": 1.2296439323807136,
+          "stddev": 0.018607596649272643
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.3314141643373296,
+          "bootstrap_mean_ci95_low": 1.2584696236392483,
+          "count": 3,
+          "max": 1.3314141643373296,
+          "mean": 1.2851691815629602,
+          "median": 1.2656237567123025,
+          "min": 1.2584696236392483,
+          "stddev": 0.040208758111362236
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 15.875,
+          "bootstrap_mean_ci95_low": 15.0,
+          "count": 3,
+          "max": 15.875,
+          "mean": 15.333333333333334,
+          "median": 15.125,
+          "min": 15.0,
+          "stddev": 0.4732423621500228
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 325.3333333333333,
+          "bootstrap_mean_ci95_low": 324.6666666666667,
+          "count": 3,
+          "max": 325.3333333333333,
+          "mean": 325.0,
+          "median": 325.0,
+          "min": 324.6666666666667,
+          "stddev": 0.3333333333333144
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.79375,
+          "bootstrap_mean_ci95_low": 0.75,
+          "count": 3,
+          "max": 0.79375,
+          "mean": 0.7666666666666666,
+          "median": 0.75625,
+          "min": 0.75,
+          "stddev": 0.02366211810750112
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03762869744696804,
+          "bootstrap_mean_ci95_low": 0.036593137550798634,
+          "count": 3,
+          "max": 0.03762869744696804,
+          "mean": 0.03700147582899018,
+          "median": 0.03678259248920386,
+          "min": 0.036593137550798634,
+          "stddev": 0.0005513878054197502
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03867475883209056,
+          "bootstrap_mean_ci95_low": 0.03709887793437848,
+          "count": 3,
+          "max": 0.03867475883209056,
+          "mean": 0.037791730955853975,
+          "median": 0.037601556101092885,
+          "min": 0.03709887793437848,
+          "stddev": 0.0008049689481470754
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.15886691173072906,
+          "bootstrap_mean_ci95_low": 0.1373679560376332,
+          "count": 3,
+          "max": 0.15886691173072906,
+          "mean": 0.14857419165006533,
+          "median": 0.1494877071818337,
+          "min": 0.1373679560376332,
+          "stddev": 0.010778550781228032
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2622123021818697,
+          "bootstrap_mean_ci95_low": 0.15536520822439343,
+          "count": 3,
+          "max": 0.2622123021818697,
+          "mean": 0.1945728210095937,
+          "median": 0.16614095262251793,
+          "min": 0.15536520822439343,
+          "stddev": 0.05882477137035416
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L20|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.309665444213897,
+          "bootstrap_mean_ci95_low": 1.2112980842357501,
+          "count": 3,
+          "max": 1.309665444213897,
+          "mean": 1.2454441712082673,
+          "median": 1.215368985175155,
+          "min": 1.2112980842357501,
+          "stddev": 0.05565448758601884
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.4900494423462076,
+          "bootstrap_mean_ci95_low": 1.2496050516609103,
+          "count": 3,
+          "max": 1.4900494423462076,
+          "mean": 1.331139958926166,
+          "median": 1.2537653827713802,
+          "min": 1.2496050516609103,
+          "stddev": 0.13763536983404934
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 18.25,
+          "bootstrap_mean_ci95_low": 15.75,
+          "count": 3,
+          "max": 18.25,
+          "mean": 17.166666666666668,
+          "median": 17.5,
+          "min": 15.75,
+          "stddev": 1.282900359861721
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 328.22222222222223,
+          "bootstrap_mean_ci95_low": 325.3333333333333,
+          "count": 3,
+          "max": 328.22222222222223,
+          "mean": 326.3703703703704,
+          "median": 325.55555555555554,
+          "min": 325.3333333333333,
+          "stddev": 1.6075951417933985
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 2.888888888888889,
+          "bootstrap_mean_ci95_low": 2.3333333333333335,
+          "count": 3,
+          "max": 2.888888888888889,
+          "mean": 2.555555555555556,
+          "median": 2.4444444444444446,
+          "min": 2.3333333333333335,
+          "stddev": 0.2939723678960655
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.9125,
+          "bootstrap_mean_ci95_low": 0.7875,
+          "count": 3,
+          "max": 0.9125,
+          "mean": 0.8583333333333333,
+          "median": 0.875,
+          "min": 0.7875,
+          "stddev": 0.06414501799308606
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03713251569143107,
+          "bootstrap_mean_ci95_low": 0.03482057530613196,
+          "count": 3,
+          "max": 0.03713251569143107,
+          "mean": 0.03566806514256744,
+          "median": 0.035051104430139306,
+          "min": 0.03482057530613196,
+          "stddev": 0.001273478494833787
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.04313399318876043,
+          "bootstrap_mean_ci95_low": 0.03571614600297424,
+          "count": 3,
+          "max": 0.04313399318876043,
+          "mean": 0.03826558942861494,
+          "median": 0.03594662909411014,
+          "min": 0.03571614600297424,
+          "stddev": 0.00421773600319816
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.19331565988250077,
+          "bootstrap_mean_ci95_low": 0.16600827230140566,
+          "count": 3,
+          "max": 0.19331565988250077,
+          "mean": 0.17691370997733127,
+          "median": 0.1714171977480874,
+          "min": 0.16600827230140566,
+          "stddev": 0.01445967112837313
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.30846634845715015,
+          "bootstrap_mean_ci95_low": 0.194930551154539,
+          "count": 3,
+          "max": 0.30846634845715015,
+          "mean": 0.23444754460205633,
+          "median": 0.19994573419447986,
+          "min": 0.194930551154539,
+          "stddev": 0.06415119257141808
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L20|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2053783256560564,
+          "bootstrap_mean_ci95_low": 1.201884214580059,
+          "count": 3,
+          "max": 1.2053783256560564,
+          "mean": 1.2033158514260625,
+          "median": 1.202685014042072,
+          "min": 1.201884214580059,
+          "stddev": 0.0018304835171702328
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.2509944690484553,
+          "bootstrap_mean_ci95_low": 1.2464139319350942,
+          "count": 3,
+          "max": 1.2509944690484553,
+          "mean": 1.2492728954848522,
+          "median": 1.2504102854710073,
+          "min": 1.2464139319350942,
+          "stddev": 0.0024931049009566373
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 18.875,
+          "bootstrap_mean_ci95_low": 18.25,
+          "count": 3,
+          "max": 18.875,
+          "mean": 18.666666666666668,
+          "median": 18.875,
+          "min": 18.25,
+          "stddev": 0.3608439182435161
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 329.1578947368421,
+          "bootstrap_mean_ci95_low": 329.1578947368421,
+          "count": 3,
+          "max": 329.1578947368421,
+          "mean": 329.1578947368421,
+          "median": 329.1578947368421,
+          "min": 329.1578947368421,
+          "stddev": 0.0
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 2.526315789473684,
+          "bootstrap_mean_ci95_low": 2.526315789473684,
+          "count": 3,
+          "max": 2.526315789473684,
+          "mean": 2.526315789473684,
+          "median": 2.526315789473684,
+          "min": 2.526315789473684,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.94375,
+          "bootstrap_mean_ci95_low": 0.9125,
+          "count": 3,
+          "max": 0.94375,
+          "mean": 0.9333333333333333,
+          "median": 0.94375,
+          "min": 0.9125,
+          "stddev": 0.018042195912175804
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.034685331312639095,
+          "bootstrap_mean_ci95_low": 0.03438727333240451,
+          "count": 3,
+          "max": 0.034685331312639095,
+          "mean": 0.034501178442470484,
+          "median": 0.034430930682367855,
+          "min": 0.03438727333240451,
+          "stddev": 0.0001609680115580663
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.035755996420048175,
+          "bootstrap_mean_ci95_low": 0.035588280288051936,
+          "count": 3,
+          "max": 0.035755996420048175,
+          "mean": 0.03566538900707758,
+          "median": 0.035651890313132636,
+          "min": 0.035588280288051936,
+          "stddev": 8.46689806635785e-05
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.16079319941345607,
+          "bootstrap_mean_ci95_low": 0.15364810007158666,
+          "count": 3,
+          "max": 0.16079319941345607,
+          "mean": 0.15729864258319143,
+          "median": 0.15745462826453152,
+          "min": 0.15364810007158666,
+          "stddev": 0.0035751027678771726
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1966521923150867,
+          "bootstrap_mean_ci95_low": 0.19332291626371442,
+          "count": 3,
+          "max": 0.1966521923150867,
+          "mean": 0.19446140349687388,
+          "median": 0.19340910191182048,
+          "min": 0.19332291626371442,
+          "stddev": 0.0018977680906764323
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "multi_turn_interleaved|L20|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2560688506113364,
+          "bootstrap_mean_ci95_low": 1.199819080880843,
+          "count": 3,
+          "max": 1.2560688506113364,
+          "mean": 1.2199490313107768,
+          "median": 1.2039591624401509,
+          "min": 1.199819080880843,
+          "stddev": 0.03134910012357994
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.3146110726473852,
+          "bootstrap_mean_ci95_low": 1.217698730835691,
+          "count": 3,
+          "max": 1.3146110726473852,
+          "mean": 1.2542137933320676,
+          "median": 1.2303315765131264,
+          "min": 1.217698730835691,
+          "stddev": 0.05268558350248052
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 19.0,
+          "bootstrap_mean_ci95_low": 17.25,
+          "count": 3,
+          "max": 19.0,
+          "mean": 18.375,
+          "median": 18.875,
+          "min": 17.25,
+          "stddev": 0.9762812094883317
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 329.1578947368421,
+          "bootstrap_mean_ci95_low": 329.1578947368421,
+          "count": 3,
+          "max": 329.1578947368421,
+          "mean": 329.1578947368421,
+          "median": 329.1578947368421,
+          "min": 329.1578947368421,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.95,
+          "bootstrap_mean_ci95_low": 0.8625,
+          "count": 3,
+          "max": 0.95,
+          "mean": 0.91875,
+          "median": 0.94375,
+          "min": 0.8625,
+          "stddev": 0.04881406047441655
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.038005291059192634,
+          "bootstrap_mean_ci95_low": 0.03467508303377056,
+          "count": 3,
+          "max": 0.038005291059192634,
+          "mean": 0.03594733036964411,
+          "median": 0.03516161701596913,
+          "min": 0.03467508303377056,
+          "stddev": 0.0017987719362814692
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.038905283127490795,
+          "bootstrap_mean_ci95_low": 0.03646076004156062,
+          "count": 3,
+          "max": 0.038905283127490795,
+          "mean": 0.03734256889706137,
+          "median": 0.0366616635221327,
+          "min": 0.03646076004156062,
+          "stddev": 0.001357073091847474
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.15477902651764458,
+          "bootstrap_mean_ci95_low": 0.15012872531078755,
+          "count": 3,
+          "max": 0.15477902651764458,
+          "mean": 0.15174306261663636,
+          "median": 0.150321436021477,
+          "min": 0.15012872531078755,
+          "stddev": 0.002630986879608549
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.22619847498834114,
+          "bootstrap_mean_ci95_low": 0.16238137159962207,
+          "count": 3,
+          "max": 0.22619847498834114,
+          "mean": 0.18838398251682514,
+          "median": 0.1765721009625122,
+          "min": 0.16238137159962207,
+          "stddev": 0.03350814946578599
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "no_shared_prefix|L12|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2601840203860775,
+          "bootstrap_mean_ci95_low": 1.2060197029495612,
+          "count": 3,
+          "max": 1.2601840203860775,
+          "mean": 1.2288219946203753,
+          "median": 1.2202622605254874,
+          "min": 1.2060197029495612,
+          "stddev": 0.028078374359501588
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.2786960828583687,
+          "bootstrap_mean_ci95_low": 1.2191456648288295,
+          "count": 3,
+          "max": 1.2786960828583687,
+          "mean": 1.2486282558956494,
+          "median": 1.2480430199997499,
+          "min": 1.2191456648288295,
+          "stddev": 0.02977952228736391
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 11.0,
+          "bootstrap_mean_ci95_low": 8.5,
+          "count": 3,
+          "max": 11.0,
+          "mean": 9.666666666666666,
+          "median": 9.5,
+          "min": 8.5,
+          "stddev": 1.2583057392117916
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.9166666666666666,
+          "bootstrap_mean_ci95_low": 0.7083333333333334,
+          "count": 3,
+          "max": 0.9166666666666666,
+          "mean": 0.8055555555555556,
+          "median": 0.7916666666666666,
+          "min": 0.7083333333333334,
+          "stddev": 0.10485881160098261
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03723697917115304,
+          "bootstrap_mean_ci95_low": 0.035525537929647875,
+          "count": 3,
+          "max": 0.03723697917115304,
+          "mean": 0.036220840342412956,
+          "median": 0.03590000392643795,
+          "min": 0.035525537929647875,
+          "stddev": 0.0008996998305784825
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03774632104191809,
+          "bootstrap_mean_ci95_low": 0.0364298717742185,
+          "count": 3,
+          "max": 0.03774632104191809,
+          "mean": 0.03692709296185683,
+          "median": 0.03660508606943391,
+          "min": 0.0364298717742185,
+          "stddev": 0.0007148608239948537
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.17587486549746245,
+          "bootstrap_mean_ci95_low": 0.1681841453537345,
+          "count": 3,
+          "max": 0.17587486549746245,
+          "mean": 0.17097337963059545,
+          "median": 0.1688611280405894,
+          "min": 0.1681841453537345,
+          "stddev": 0.00425828594235968
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2019744558492675,
+          "bootstrap_mean_ci95_low": 0.19318706039339303,
+          "count": 3,
+          "max": 0.2019744558492675,
+          "mean": 0.19690319469664241,
+          "median": 0.19554806784726675,
+          "min": 0.19318706039339303,
+          "stddev": 0.00454773089660161
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "no_shared_prefix|L12|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.279729797388427,
+          "bootstrap_mean_ci95_low": 1.2244999482063577,
+          "count": 3,
+          "max": 1.279729797388427,
+          "mean": 1.2552631070914988,
+          "median": 1.261559575679712,
+          "min": 1.2244999482063577,
+          "stddev": 0.02814814732234248
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.318849105760455,
+          "bootstrap_mean_ci95_low": 1.2566008574096486,
+          "count": 3,
+          "max": 1.318849105760455,
+          "mean": 1.288012500720409,
+          "median": 1.2885875389911234,
+          "min": 1.2566008574096486,
+          "stddev": 0.031128107996560104
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 9.5,
+          "bootstrap_mean_ci95_low": 7.0,
+          "count": 3,
+          "max": 9.5,
+          "mean": 8.458333333333334,
+          "median": 8.875,
+          "min": 7.0,
+          "stddev": 1.301041249666333
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.7916666666666666,
+          "bootstrap_mean_ci95_low": 0.5833333333333334,
+          "count": 3,
+          "max": 0.7916666666666666,
+          "mean": 0.7048611111111112,
+          "median": 0.7395833333333334,
+          "min": 0.5833333333333334,
+          "stddev": 0.10842010413886105
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03673248759831392,
+          "bootstrap_mean_ci95_low": 0.035089587413465545,
+          "count": 3,
+          "max": 0.03673248759831392,
+          "mean": 0.036004430757114486,
+          "median": 0.036191217259563986,
+          "min": 0.035089587413465545,
+          "stddev": 0.0008372258670554171
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03869222742129838,
+          "bootstrap_mean_ci95_low": 0.036580519245997555,
+          "count": 3,
+          "max": 0.03869222742129838,
+          "mean": 0.037546209595917215,
+          "median": 0.037365882120455704,
+          "min": 0.036580519245997555,
+          "stddev": 0.0010673407858846336
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.20552340929862112,
+          "bootstrap_mean_ci95_low": 0.1853844478027895,
+          "count": 3,
+          "max": 0.20552340929862112,
+          "mean": 0.19625488063320518,
+          "median": 0.1978567847982049,
+          "min": 0.1853844478027895,
+          "stddev": 0.01016459616748396
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.21416862369514997,
+          "bootstrap_mean_ci95_low": 0.20005704779177905,
+          "count": 3,
+          "max": 0.21416862369514997,
+          "mean": 0.20893403474862374,
+          "median": 0.2125764327589422,
+          "min": 0.20005704779177905,
+          "stddev": 0.0077288059277179815
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "no_shared_prefix|L12|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2709185348358005,
+          "bootstrap_mean_ci95_low": 1.2580138265620917,
+          "count": 3,
+          "max": 1.2709185348358005,
+          "mean": 1.2633152678220843,
+          "median": 1.2610134420683607,
+          "min": 1.2580138265620917,
+          "stddev": 0.006753271448547073
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.294069033744745,
+          "bootstrap_mean_ci95_low": 1.264263813267462,
+          "count": 3,
+          "max": 1.294069033744745,
+          "mean": 1.2814160206199934,
+          "median": 1.285915214847773,
+          "min": 1.264263813267462,
+          "stddev": 0.015403566257504355
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 8.875,
+          "bootstrap_mean_ci95_low": 7.375,
+          "count": 3,
+          "max": 8.875,
+          "mean": 8.333333333333334,
+          "median": 8.75,
+          "min": 7.375,
+          "stddev": 0.8322910148099241
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.7395833333333334,
+          "bootstrap_mean_ci95_low": 0.6145833333333334,
+          "count": 3,
+          "max": 0.7395833333333334,
+          "mean": 0.6944444444444444,
+          "median": 0.7291666666666666,
+          "min": 0.6145833333333334,
+          "stddev": 0.06935758456749366
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03660945992000521,
+          "bootstrap_mean_ci95_low": 0.0359288181981913,
+          "count": 3,
+          "max": 0.03660945992000521,
+          "mean": 0.036207958851860816,
+          "median": 0.036085598437385936,
+          "min": 0.0359288181981913,
+          "stddev": 0.0003564370093597168
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03792426585700483,
+          "bootstrap_mean_ci95_low": 0.036411535179603,
+          "count": 3,
+          "max": 0.03792426585700483,
+          "mean": 0.037220799165867985,
+          "median": 0.03732659646099613,
+          "min": 0.036411535179603,
+          "stddev": 0.000761894563788501
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.20197433629073203,
+          "bootstrap_mean_ci95_low": 0.19495466037187725,
+          "count": 3,
+          "max": 0.20197433629073203,
+          "mean": 0.19766659452579916,
+          "median": 0.1960707869147882,
+          "min": 0.19495466037187725,
+          "stddev": 0.003772123268128681
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.21296564585063604,
+          "bootstrap_mean_ci95_low": 0.207839338411577,
+          "count": 3,
+          "max": 0.21296564585063604,
+          "mean": 0.2103943334892392,
+          "median": 0.21037801620550453,
+          "min": 0.207839338411577,
+          "stddev": 0.0025631926732591448
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "no_shared_prefix|L12|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2804366884520277,
+          "bootstrap_mean_ci95_low": 1.2070733776781708,
+          "count": 3,
+          "max": 1.2804366884520277,
+          "mean": 1.2356131485818576,
+          "median": 1.219329379615374,
+          "min": 1.2070733776781708,
+          "stddev": 0.0392990418552506
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.294686362473294,
+          "bootstrap_mean_ci95_low": 1.2508916256483644,
+          "count": 3,
+          "max": 1.294686362473294,
+          "mean": 1.2663472719180087,
+          "median": 1.2534638276323675,
+          "min": 1.2508916256483644,
+          "stddev": 0.02457604719817909
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 10.875,
+          "bootstrap_mean_ci95_low": 8.5,
+          "count": 3,
+          "max": 10.875,
+          "mean": 10.083333333333334,
+          "median": 10.875,
+          "min": 8.5,
+          "stddev": 1.3712068893253613
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.90625,
+          "bootstrap_mean_ci95_low": 0.7083333333333334,
+          "count": 3,
+          "max": 0.90625,
+          "mean": 0.8402777777777778,
+          "median": 0.90625,
+          "min": 0.7083333333333334,
+          "stddev": 0.11426724077711341
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03776705479099145,
+          "bootstrap_mean_ci95_low": 0.03573191517798771,
+          "count": 3,
+          "max": 0.03776705479099145,
+          "mean": 0.03650468741218129,
+          "median": 0.036015092267564705,
+          "min": 0.03573191517798771,
+          "stddev": 0.0011023728340848883
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03806705779110592,
+          "bootstrap_mean_ci95_low": 0.03686261254422847,
+          "count": 3,
+          "max": 0.03806705779110592,
+          "mean": 0.037266881694085895,
+          "median": 0.03687097474692329,
+          "min": 0.03686261254422847,
+          "stddev": 0.0006929854408933342
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.18834114342462271,
+          "bootstrap_mean_ci95_low": 0.14051145408302546,
+          "count": 3,
+          "max": 0.18834114342462271,
+          "mean": 0.15724307861334333,
+          "median": 0.14287663833238184,
+          "min": 0.14051145408302546,
+          "stddev": 0.02695766589280775
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.20093579066451636,
+          "bootstrap_mean_ci95_low": 0.19555565025657415,
+          "count": 3,
+          "max": 0.20093579066451636,
+          "mean": 0.19774220095326503,
+          "median": 0.19673516193870455,
+          "min": 0.19555565025657415,
+          "stddev": 0.0028279097200809545
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "prefix_churn|L12|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.009123100549914,
+          "bootstrap_mean_ci95_low": 1.0056657211389393,
+          "count": 3,
+          "max": 1.009123100549914,
+          "mean": 1.0068184395010273,
+          "median": 1.0056664968142286,
+          "min": 1.0056657211389393,
+          "stddev": 0.001995895053130203
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0582429751986635,
+          "bootstrap_mean_ci95_low": 1.0415493907872584,
+          "count": 3,
+          "max": 1.0582429751986635,
+          "mean": 1.0524781147638953,
+          "median": 1.0576419783057642,
+          "min": 1.0415493907872584,
+          "stddev": 0.00946932178851573
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 234.7865168539326,
+          "bootstrap_mean_ci95_low": 231.63636363636363,
+          "count": 3,
+          "max": 234.7865168539326,
+          "mean": 233.23186925434118,
+          "median": 233.27272727272728,
+          "min": 231.63636363636363,
+          "stddev": 1.5754740101918103
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.02987467157729571,
+          "bootstrap_mean_ci95_low": 0.02963389979390007,
+          "count": 3,
+          "max": 0.02987467157729571,
+          "mean": 0.029739406346643887,
+          "median": 0.029709647668735878,
+          "min": 0.02963389979390007,
+          "stddev": 0.00012311355369334337
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.031049735837375685,
+          "bootstrap_mean_ci95_low": 0.030265950451364678,
+          "count": 3,
+          "max": 0.031049735837375685,
+          "mean": 0.030753864449328712,
+          "median": 0.030945907059245773,
+          "min": 0.030265950451364678,
+          "stddev": 0.0004257230976220612
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.12621117592789233,
+          "bootstrap_mean_ci95_low": 0.11813571467064321,
+          "count": 3,
+          "max": 0.12621117592789233,
+          "mean": 0.1234862202545628,
+          "median": 0.12611177016515285,
+          "min": 0.11813571467064321,
+          "stddev": 0.004633940318895189
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.14487814153544598,
+          "bootstrap_mean_ci95_low": 0.1394715725677087,
+          "count": 3,
+          "max": 0.14487814153544598,
+          "mean": 0.14243213425700857,
+          "median": 0.142946688667871,
+          "min": 0.1394715725677087,
+          "stddev": 0.002739766720366614
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "prefix_churn|L12|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.026031677145511,
+          "bootstrap_mean_ci95_low": 1.0220657511381432,
+          "count": 3,
+          "max": 1.026031677145511,
+          "mean": 1.0246593528039132,
+          "median": 1.0258806301280856,
+          "min": 1.0220657511381432,
+          "stddev": 0.002247394269121912
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.1234078349312766,
+          "bootstrap_mean_ci95_low": 1.1122181142913177,
+          "count": 3,
+          "max": 1.1234078349312766,
+          "mean": 1.1165800749634702,
+          "median": 1.1141142756678164,
+          "min": 1.1122181142913177,
+          "stddev": 0.005988537937169298
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 232.98876404494382,
+          "bootstrap_mean_ci95_low": 229.45454545454547,
+          "count": 3,
+          "max": 232.98876404494382,
+          "mean": 231.57099080694587,
+          "median": 232.26966292134833,
+          "min": 229.45454545454547,
+          "stddev": 1.867828231867703
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 15.820224719101123,
+          "bootstrap_mean_ci95_low": 12.727272727272727,
+          "count": 3,
+          "max": 15.820224719101123,
+          "mean": 14.070139598229485,
+          "median": 13.662921348314606,
+          "min": 12.727272727272727,
+          "stddev": 1.5861771758654877
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.029978565060563626,
+          "bootstrap_mean_ci95_low": 0.029588276730670084,
+          "count": 3,
+          "max": 0.029978565060563626,
+          "mean": 0.029774728880804634,
+          "median": 0.02975734485118019,
+          "min": 0.029588276730670084,
+          "stddev": 0.00019572403653424946
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03171039906465599,
+          "bootstrap_mean_ci95_low": 0.030646793527768983,
+          "count": 3,
+          "max": 0.03171039906465599,
+          "mean": 0.03103864536725826,
+          "median": 0.030758743509349804,
+          "min": 0.030646793527768983,
+          "stddev": 0.0005844424454722874
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.13792117417324334,
+          "bootstrap_mean_ci95_low": 0.1321522587677464,
+          "count": 3,
+          "max": 0.13792117417324334,
+          "mean": 0.1347272798496609,
+          "median": 0.13410840660799295,
+          "min": 0.1321522587677464,
+          "stddev": 0.0029338284383863466
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.18611552636139092,
+          "bootstrap_mean_ci95_low": 0.18267658830154687,
+          "count": 3,
+          "max": 0.18611552636139092,
+          "mean": 0.18420199474785476,
+          "median": 0.18381386958062648,
+          "min": 0.18267658830154687,
+          "stddev": 0.001752014441703598
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "prefix_churn|L12|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0043594702146947,
+          "bootstrap_mean_ci95_low": 0.9958123927935958,
+          "count": 3,
+          "max": 1.0043594702146947,
+          "mean": 1.0007148785904671,
+          "median": 1.0019727727631107,
+          "min": 0.9958123927935958,
+          "stddev": 0.004410199136404494
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.032047757436521,
+          "bootstrap_mean_ci95_low": 1.029575194767676,
+          "count": 3,
+          "max": 1.032047757436521,
+          "mean": 1.030967802701828,
+          "median": 1.0312804559012871,
+          "min": 1.029575194767676,
+          "stddev": 0.0012655850643835153
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 11.875,
+          "count": 3,
+          "max": 12.0,
+          "mean": 11.958333333333334,
+          "median": 12.0,
+          "min": 11.875,
+          "stddev": 0.07216878364870322
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 236.0,
+          "bootstrap_mean_ci95_low": 235.47826086956522,
+          "count": 3,
+          "max": 236.0,
+          "mean": 235.65217391304347,
+          "median": 235.47826086956522,
+          "min": 235.47826086956522,
+          "stddev": 0.3012262274032823
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 14.434782608695652,
+          "bootstrap_mean_ci95_low": 14.26086956521739,
+          "count": 3,
+          "max": 14.434782608695652,
+          "mean": 14.318840579710145,
+          "median": 14.26086956521739,
+          "min": 14.26086956521739,
+          "stddev": 0.10040874246776145
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 0.9895833333333334,
+          "count": 3,
+          "max": 1.0,
+          "mean": 0.9965277777777778,
+          "median": 1.0,
+          "min": 0.9895833333333334,
+          "stddev": 0.00601406530405858
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.029205447705011933,
+          "bootstrap_mean_ci95_low": 0.02904244946436055,
+          "count": 3,
+          "max": 0.029205447705011933,
+          "mean": 0.029111446521084716,
+          "median": 0.02908644239388166,
+          "min": 0.02904244946436055,
+          "stddev": 8.432681303566109e-05
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.030441444393457664,
+          "bootstrap_mean_ci95_low": 0.029756287881924255,
+          "count": 3,
+          "max": 0.030441444393457664,
+          "mean": 0.030141489442327727,
+          "median": 0.030226736051601266,
+          "min": 0.029756287881924255,
+          "stddev": 0.00035044271945445496
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.12870699458289891,
+          "bootstrap_mean_ci95_low": 0.11703729629516602,
+          "count": 3,
+          "max": 0.12870699458289891,
+          "mean": 0.12339470186270773,
+          "median": 0.12443981471005827,
+          "min": 0.11703729629516602,
+          "stddev": 0.0059046304015960135
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1896781839197501,
+          "bootstrap_mean_ci95_low": 0.16973969656974072,
+          "count": 3,
+          "max": 0.1896781839197501,
+          "mean": 0.18044007848948238,
+          "median": 0.18190235497895627,
+          "min": 0.16973969656974072,
+          "stddev": 0.010049353653363593
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "prefix_churn|L12|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0244148725178093,
+          "bootstrap_mean_ci95_low": 0.9920981209725142,
+          "count": 3,
+          "max": 1.0244148725178093,
+          "mean": 1.0045279933450122,
+          "median": 0.9970709865447134,
+          "min": 0.9920981209725142,
+          "stddev": 0.017401101126792568
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.1867997125489633,
+          "bootstrap_mean_ci95_low": 1.0337472073966634,
+          "count": 3,
+          "max": 1.1867997125489633,
+          "mean": 1.0862528390018267,
+          "median": 1.038211597059853,
+          "min": 1.0337472073966634,
+          "stddev": 0.08710475319317612
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 11.75,
+          "count": 3,
+          "max": 12.0,
+          "mean": 11.916666666666666,
+          "median": 12.0,
+          "min": 11.75,
+          "stddev": 0.14433756729740643
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 236.0,
+          "bootstrap_mean_ci95_low": 235.47826086956522,
+          "count": 3,
+          "max": 236.0,
+          "mean": 235.65217391304347,
+          "median": 235.47826086956522,
+          "min": 235.47826086956522,
+          "stddev": 0.3012262274032823
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 0.9791666666666666,
+          "count": 3,
+          "max": 1.0,
+          "mean": 0.9930555555555556,
+          "median": 1.0,
+          "min": 0.9791666666666666,
+          "stddev": 0.012028130608117225
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.02992503070122292,
+          "bootstrap_mean_ci95_low": 0.02899846112761166,
+          "count": 3,
+          "max": 0.02992503070122292,
+          "mean": 0.029490349079502286,
+          "median": 0.02954755540967228,
+          "min": 0.02899846112761166,
+          "stddev": 0.00046592619248565076
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03134759248895269,
+          "bootstrap_mean_ci95_low": 0.030359098787659838,
+          "count": 3,
+          "max": 0.03134759248895269,
+          "mean": 0.030800813211939265,
+          "median": 0.03069574835920526,
+          "min": 0.030359098787659838,
+          "stddev": 0.000502552402077559
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.1321380966110155,
+          "bootstrap_mean_ci95_low": 0.11101077601779252,
+          "count": 3,
+          "max": 0.1321380966110155,
+          "mean": 0.11913995720290889,
+          "median": 0.11427099897991866,
+          "min": 0.11101077601779252,
+          "stddev": 0.01137413664834057
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.26490791486576154,
+          "bootstrap_mean_ci95_low": 0.1418977474095299,
+          "count": 3,
+          "max": 0.26490791486576154,
+          "mean": 0.18319864661898444,
+          "median": 0.14279027758166185,
+          "min": 0.1418977474095299,
+          "stddev": 0.07076370920602505
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L12|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0020890295272693,
+          "bootstrap_mean_ci95_low": 0.9895322108641267,
+          "count": 3,
+          "max": 1.0020890295272693,
+          "mean": 0.9974202460919818,
+          "median": 1.0006394978845492,
+          "min": 0.9895322108641267,
+          "stddev": 0.006869578612456762
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0467941205250098,
+          "bootstrap_mean_ci95_low": 0.9995419692713767,
+          "count": 3,
+          "max": 1.0467941205250098,
+          "mean": 1.0309341399542364,
+          "median": 1.046466330066323,
+          "min": 0.9995419692713767,
+          "stddev": 0.027186911313765535
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 239.82608695652175,
+          "bootstrap_mean_ci95_low": 238.56179775280899,
+          "count": 3,
+          "max": 239.82608695652175,
+          "mean": 239.04781342162877,
+          "median": 238.75555555555556,
+          "min": 238.56179775280899,
+          "stddev": 0.6809315625431172
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.029650681419298053,
+          "bootstrap_mean_ci95_low": 0.029087436899933365,
+          "count": 3,
+          "max": 0.029650681419298053,
+          "mean": 0.029406070661660965,
+          "median": 0.029480093665751477,
+          "min": 0.029087436899933365,
+          "stddev": 0.00028882633363238794
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.030643399395499257,
+          "bootstrap_mean_ci95_low": 0.029845450551158958,
+          "count": 3,
+          "max": 0.030643399395499257,
+          "mean": 0.030344322563639732,
+          "median": 0.03054411774426098,
+          "min": 0.029845450551158958,
+          "stddev": 0.000434878345282462
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.1081011489732191,
+          "bootstrap_mean_ci95_low": 0.10692501603625715,
+          "count": 3,
+          "max": 0.1081011489732191,
+          "mean": 0.10755976541743924,
+          "median": 0.10765313124284148,
+          "min": 0.10692501603625715,
+          "stddev": 0.0005935992371680291
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1406659859698265,
+          "bootstrap_mean_ci95_low": 0.10977074310649185,
+          "count": 3,
+          "max": 0.1406659859698265,
+          "mean": 0.12880765375060332,
+          "median": 0.13598623217549166,
+          "min": 0.10977074310649185,
+          "stddev": 0.016651666554666884
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L12|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 0.9934474952751771,
+          "bootstrap_mean_ci95_low": 0.989800482057035,
+          "count": 3,
+          "max": 0.9934474952751771,
+          "mean": 0.9915913577812413,
+          "median": 0.991526096011512,
+          "min": 0.989800482057035,
+          "stddev": 0.0018243822727890503
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0277666422305625,
+          "bootstrap_mean_ci95_low": 1.0275664637563746,
+          "count": 3,
+          "max": 1.0277666422305625,
+          "mean": 1.0276477404482038,
+          "median": 1.0276101153576744,
+          "min": 1.0275664637563746,
+          "stddev": 0.00010525963594870234
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 239.82608695652175,
+          "bootstrap_mean_ci95_low": 239.82608695652175,
+          "count": 3,
+          "max": 239.82608695652175,
+          "mean": 239.82608695652175,
+          "median": 239.82608695652175,
+          "min": 239.82608695652175,
+          "stddev": 0.0
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 15.478260869565217,
+          "bootstrap_mean_ci95_low": 15.478260869565217,
+          "count": 3,
+          "max": 15.478260869565217,
+          "mean": 15.478260869565217,
+          "median": 15.478260869565217,
+          "min": 15.478260869565217,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.029400170487802354,
+          "bootstrap_mean_ci95_low": 0.028893954758982984,
+          "count": 3,
+          "max": 0.029400170487802354,
+          "mean": 0.0291161226053592,
+          "median": 0.029054242569292267,
+          "min": 0.028893954758982984,
+          "stddev": 0.00025871885353364834
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.030216017040994858,
+          "bootstrap_mean_ci95_low": 0.0296896101336085,
+          "count": 3,
+          "max": 0.030216017040994858,
+          "mean": 0.030021240391708427,
+          "median": 0.030158094000521926,
+          "min": 0.0296896101336085,
+          "stddev": 0.00028865678706722903
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.13392698240932077,
+          "bootstrap_mean_ci95_low": 0.11908729316201061,
+          "count": 3,
+          "max": 0.13392698240932077,
+          "mean": 0.12439390291304638,
+          "median": 0.12016743316780776,
+          "min": 0.11908729316201061,
+          "stddev": 0.008273534862424058
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1904877438675612,
+          "bootstrap_mean_ci95_low": 0.18509550243616102,
+          "count": 3,
+          "max": 0.1904877438675612,
+          "mean": 0.18702316435519603,
+          "median": 0.1854862467618659,
+          "min": 0.18509550243616102,
+          "stddev": 0.0030067679791003113
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L12|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 0.9990621843608096,
+          "bootstrap_mean_ci95_low": 0.992989570600912,
+          "count": 3,
+          "max": 0.9990621843608096,
+          "mean": 0.995455394537809,
+          "median": 0.9943144286517054,
+          "min": 0.992989570600912,
+          "stddev": 0.003193041157605663
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0312957283342254,
+          "bootstrap_mean_ci95_low": 1.0244193802122024,
+          "count": 3,
+          "max": 1.0312957283342254,
+          "mean": 1.028424917790107,
+          "median": 1.0295596448238935,
+          "min": 1.0244193802122024,
+          "stddev": 0.003575855835281518
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 239.82608695652175,
+          "bootstrap_mean_ci95_low": 239.82608695652175,
+          "count": 3,
+          "max": 239.82608695652175,
+          "mean": 239.82608695652175,
+          "median": 239.82608695652175,
+          "min": 239.82608695652175,
+          "stddev": 0.0
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 13.391304347826088,
+          "bootstrap_mean_ci95_low": 13.391304347826088,
+          "count": 3,
+          "max": 13.391304347826088,
+          "mean": 13.391304347826088,
+          "median": 13.391304347826088,
+          "min": 13.391304347826088,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.028956244752231623,
+          "bootstrap_mean_ci95_low": 0.028928420540215747,
+          "count": 3,
+          "max": 0.028956244752231623,
+          "mean": 0.028939944659409824,
+          "median": 0.0289351686857821,
+          "min": 0.028928420540215747,
+          "stddev": 1.4513929056104966e-05
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03040920304765384,
+          "bootstrap_mean_ci95_low": 0.0297427860479201,
+          "count": 3,
+          "max": 0.03040920304765384,
+          "mean": 0.03012882577535766,
+          "median": 0.030234488230499047,
+          "min": 0.0297427860479201,
+          "stddev": 0.000345544961189436
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.11432537029031664,
+          "bootstrap_mean_ci95_low": 0.11275054083671421,
+          "count": 3,
+          "max": 0.11432537029031664,
+          "mean": 0.11370927207948019,
+          "median": 0.11405190511140972,
+          "min": 0.11275054083671421,
+          "stddev": 0.0008414689524339877
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.1689548171125352,
+          "bootstrap_mean_ci95_low": 0.16744464421644803,
+          "count": 3,
+          "max": 0.1689548171125352,
+          "mean": 0.1680304128133381,
+          "median": 0.16769177711103106,
+          "min": 0.16744464421644803,
+          "stddev": 0.0008100377449087312
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L12|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.0081012566806749,
+          "bootstrap_mean_ci95_low": 0.9884620753582567,
+          "count": 3,
+          "max": 1.0081012566806749,
+          "mean": 0.9963491036711881,
+          "median": 0.9924839789746329,
+          "min": 0.9884620753582567,
+          "stddev": 0.010374427812831193
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.0282628819579256,
+          "bootstrap_mean_ci95_low": 1.0219550822628658,
+          "count": 3,
+          "max": 1.0282628819579256,
+          "mean": 1.025292665798527,
+          "median": 1.02566003317479,
+          "min": 1.0219550822628658,
+          "stddev": 0.003169905888209587
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 239.82608695652175,
+          "bootstrap_mean_ci95_low": 239.82608695652175,
+          "count": 3,
+          "max": 239.82608695652175,
+          "mean": 239.82608695652175,
+          "median": 239.82608695652175,
+          "min": 239.82608695652175,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 1.0,
+          "count": 3,
+          "max": 1.0,
+          "mean": 1.0,
+          "median": 1.0,
+          "min": 1.0,
+          "stddev": 0.0
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.029750088834384035,
+          "bootstrap_mean_ci95_low": 0.029256423469632864,
+          "count": 3,
+          "max": 0.029750088834384035,
+          "mean": 0.02948993896960371,
+          "median": 0.029463304604794228,
+          "min": 0.029256423469632864,
+          "stddev": 0.0002479080779852284
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03046886910338916,
+          "bootstrap_mean_ci95_low": 0.030028087842548564,
+          "count": 3,
+          "max": 0.03046886910338916,
+          "mean": 0.030231420643207045,
+          "median": 0.03019730498368341,
+          "min": 0.030028087842548564,
+          "stddev": 0.0002223621789909561
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.11148384970147163,
+          "bootstrap_mean_ci95_low": 0.10887875105254352,
+          "count": 3,
+          "max": 0.11148384970147163,
+          "mean": 0.11029151970675836,
+          "median": 0.11051195836625993,
+          "min": 0.10887875105254352,
+          "stddev": 0.0013164648284758307
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.14719395888969297,
+          "bootstrap_mean_ci95_low": 0.13190871730912465,
+          "count": 3,
+          "max": 0.14719395888969297,
+          "mean": 0.13989287124325822,
+          "median": 0.14057593753095707,
+          "min": 0.13190871730912465,
+          "stddev": 0.007665480233431346
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L20|least_active": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.2075512181269006,
+          "bootstrap_mean_ci95_low": 1.1827145683579148,
+          "count": 3,
+          "max": 1.2075512181269006,
+          "mean": 1.1971617803055172,
+          "median": 1.2012195544317366,
+          "min": 1.1827145683579148,
+          "stddev": 0.012905965329310959
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.4111078244727102,
+          "bootstrap_mean_ci95_low": 1.2239294845843687,
+          "count": 3,
+          "max": 1.4111078244727102,
+          "mean": 1.2921489002214122,
+          "median": 1.2414093916071578,
+          "min": 1.2239294845843687,
+          "stddev": 0.10339151818041399
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 18.875,
+          "bootstrap_mean_ci95_low": 18.5,
+          "count": 3,
+          "max": 18.875,
+          "mean": 18.666666666666668,
+          "median": 18.625,
+          "min": 18.5,
+          "stddev": 0.19094065395649334
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 239.68211920529802,
+          "bootstrap_mean_ci95_low": 239.05263157894737,
+          "count": 3,
+          "max": 239.68211920529802,
+          "mean": 239.36772394562567,
+          "median": 239.3684210526316,
+          "min": 239.05263157894737,
+          "stddev": 0.3147443921673235
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.94375,
+          "bootstrap_mean_ci95_low": 0.925,
+          "count": 3,
+          "max": 0.94375,
+          "mean": 0.9333333333333333,
+          "median": 0.93125,
+          "min": 0.925,
+          "stddev": 0.009547032697824634
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03558263836443545,
+          "bootstrap_mean_ci95_low": 0.03431461817179356,
+          "count": 3,
+          "max": 0.03558263836443545,
+          "mean": 0.03483117586727785,
+          "median": 0.03459627106560455,
+          "min": 0.03431461817179356,
+          "stddev": 0.0006658483322978097
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.036731951977276515,
+          "bootstrap_mean_ci95_low": 0.03625693691894412,
+          "count": 3,
+          "max": 0.036731951977276515,
+          "mean": 0.036565217795651604,
+          "median": 0.03670676449073418,
+          "min": 0.03625693691894412,
+          "stddev": 0.0002672759371459241
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.19620547543745492,
+          "bootstrap_mean_ci95_low": 0.15170573422219608,
+          "count": 3,
+          "max": 0.19620547543745492,
+          "mean": 0.16732191904447977,
+          "median": 0.15405454747378827,
+          "min": 0.15170573422219608,
+          "stddev": 0.025041447708795635
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.5033698280900717,
+          "bootstrap_mean_ci95_low": 0.16795742219779639,
+          "count": 3,
+          "max": 0.5033698280900717,
+          "mean": 0.2824642036482692,
+          "median": 0.17606536065693942,
+          "min": 0.16795742219779639,
+          "stddev": 0.19135283078395088
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L20|load_and_prefix": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.204954159935005,
+          "bootstrap_mean_ci95_low": 1.1696816553128884,
+          "count": 3,
+          "max": 1.204954159935005,
+          "mean": 1.1854368979266534,
+          "median": 1.181674878532067,
+          "min": 1.1696816553128884,
+          "stddev": 0.017934658848811295
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.229566326928325,
+          "bootstrap_mean_ci95_low": 1.21135070332326,
+          "count": 3,
+          "max": 1.229566326928325,
+          "mean": 1.2200033529102803,
+          "median": 1.2190930284792556,
+          "min": 1.21135070332326,
+          "stddev": 0.009141868176562196
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 19.625,
+          "bootstrap_mean_ci95_low": 18.75,
+          "count": 3,
+          "max": 19.625,
+          "mean": 19.208333333333332,
+          "median": 19.25,
+          "min": 18.75,
+          "stddev": 0.43898557303553076
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 240.71794871794873,
+          "bootstrap_mean_ci95_low": 239.3684210526316,
+          "count": 3,
+          "max": 240.71794871794873,
+          "mean": 239.8182636077373,
+          "median": 239.3684210526316,
+          "min": 239.3684210526316,
+          "stddev": 0.7791501608496981
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 17.05263157894737,
+          "bootstrap_mean_ci95_low": 15.789473684210526,
+          "count": 3,
+          "max": 17.05263157894737,
+          "mean": 16.314889788574,
+          "median": 16.102564102564102,
+          "min": 15.789473684210526,
+          "stddev": 0.6578021088927005
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.98125,
+          "bootstrap_mean_ci95_low": 0.9375,
+          "count": 3,
+          "max": 0.98125,
+          "mean": 0.9604166666666667,
+          "median": 0.9625,
+          "min": 0.9375,
+          "stddev": 0.02194927865177652
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03463509572489608,
+          "bootstrap_mean_ci95_low": 0.03384433206801693,
+          "count": 3,
+          "max": 0.03463509572489608,
+          "mean": 0.034123462181968954,
+          "median": 0.033890958752993854,
+          "min": 0.03384433206801693,
+          "stddev": 0.00044370054498964217
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.035119185781166434,
+          "bootstrap_mean_ci95_low": 0.034092335328159314,
+          "count": 3,
+          "max": 0.035119185781166434,
+          "mean": 0.03457360135411383,
+          "median": 0.03450928295301574,
+          "min": 0.034092335328159314,
+          "stddev": 0.0005164379011556891
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.16552777034230534,
+          "bootstrap_mean_ci95_low": 0.15112098150420938,
+          "count": 3,
+          "max": 0.16552777034230534,
+          "mean": 0.15964978697399307,
+          "median": 0.16230060907546445,
+          "min": 0.15112098150420938,
+          "stddev": 0.007560359417157922
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2277458360604941,
+          "bootstrap_mean_ci95_low": 0.19652507502585648,
+          "count": 3,
+          "max": 0.2277458360604941,
+          "mean": 0.20943683099467303,
+          "median": 0.20403958189766852,
+          "min": 0.19652507502585648,
+          "stddev": 0.016295143548211644
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L20|prefix_affinity": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.1685720226261767,
+          "bootstrap_mean_ci95_low": 1.1631542148534209,
+          "count": 3,
+          "max": 1.1685720226261767,
+          "mean": 1.1660407450981438,
+          "median": 1.1663959978148342,
+          "min": 1.1631542148534209,
+          "stddev": 0.0027263186965522128
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.2118806318985298,
+          "bootstrap_mean_ci95_low": 1.2100806382065636,
+          "count": 3,
+          "max": 1.2118806318985298,
+          "mean": 1.2111450427646437,
+          "median": 1.2114738581888378,
+          "min": 1.2100806382065636,
+          "stddev": 0.000943972462612347
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 19.625,
+          "bootstrap_mean_ci95_low": 19.25,
+          "count": 3,
+          "max": 19.625,
+          "mean": 19.416666666666668,
+          "median": 19.375,
+          "min": 19.25,
+          "stddev": 0.19094065395649334
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 241.35064935064935,
+          "bootstrap_mean_ci95_low": 240.71794871794873,
+          "count": 3,
+          "max": 241.35064935064935,
+          "mean": 240.92884892884894,
+          "median": 240.71794871794873,
+          "min": 240.71794871794873,
+          "stddev": 0.3652898806061488
+        },
+        "prediction_mae_tokens": {
+          "bootstrap_mean_ci95_high": 17.333333333333332,
+          "bootstrap_mean_ci95_low": 16.31168831168831,
+          "count": 3,
+          "max": 17.333333333333332,
+          "mean": 16.99278499278499,
+          "median": 17.333333333333332,
+          "min": 16.31168831168831,
+          "stddev": 0.5898470282629941
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.98125,
+          "bootstrap_mean_ci95_low": 0.9625,
+          "count": 3,
+          "max": 0.98125,
+          "mean": 0.9708333333333333,
+          "median": 0.96875,
+          "min": 0.9625,
+          "stddev": 0.009547032697824634
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.033839638361466993,
+          "bootstrap_mean_ci95_low": 0.03349771775049908,
+          "count": 3,
+          "max": 0.033839638361466993,
+          "mean": 0.033626205444345955,
+          "median": 0.03354126022107178,
+          "min": 0.03349771775049908,
+          "stddev": 0.00018611607740598703
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.03613934185070496,
+          "bootstrap_mean_ci95_low": 0.03398572579822352,
+          "count": 3,
+          "max": 0.03613934185070496,
+          "mean": 0.03515845458408797,
+          "median": 0.035350296103335434,
+          "min": 0.03398572579822352,
+          "stddev": 0.001089549403082217
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.15791473845019938,
+          "bootstrap_mean_ci95_low": 0.15264601844828576,
+          "count": 3,
+          "max": 0.15791473845019938,
+          "mean": 0.15559275794463853,
+          "median": 0.15621751693543048,
+          "min": 0.15264601844828576,
+          "stddev": 0.0026893485200086414
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2080896802525967,
+          "bootstrap_mean_ci95_low": 0.20647957504726944,
+          "count": 3,
+          "max": 0.2080896802525967,
+          "mean": 0.20737593694590029,
+          "median": 0.20755855553783473,
+          "min": 0.20647957504726944,
+          "stddev": 0.000820440037812374
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    },
+    "stable_shared_prefix|L20|round_robin": {
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.501535674394109,
+          "bootstrap_mean_ci95_low": 1.1613508234731853,
+          "count": 3,
+          "max": 1.501535674394109,
+          "mean": 1.2980699455986424,
+          "median": 1.2313233389286327,
+          "min": 1.1613508234731853,
+          "stddev": 0.1796462226864053
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.94017822983209,
+          "bootstrap_mean_ci95_low": 1.2126890184683725,
+          "count": 3,
+          "max": 1.94017822983209,
+          "mean": 1.5446920058146738,
+          "median": 1.4812087691435591,
+          "min": 1.2126890184683725,
+          "stddev": 0.36787596981364723
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 19.375,
+          "bootstrap_mean_ci95_low": 16.25,
+          "count": 3,
+          "max": 19.375,
+          "mean": 17.958333333333332,
+          "median": 18.25,
+          "min": 16.25,
+          "stddev": 1.5827849927685482
+        },
+        "mean_cached_tokens": {
+          "bootstrap_mean_ci95_high": 240.71794871794873,
+          "bootstrap_mean_ci95_low": 240.71794871794873,
+          "count": 3,
+          "max": 240.71794871794873,
+          "mean": 240.71794871794873,
+          "median": 240.71794871794873,
+          "min": 240.71794871794873,
+          "stddev": 0.0
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.96875,
+          "bootstrap_mean_ci95_low": 0.8125,
+          "count": 3,
+          "max": 0.96875,
+          "mean": 0.8979166666666667,
+          "median": 0.9125,
+          "min": 0.8125,
+          "stddev": 0.07913924963842742
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.043402488412515774,
+          "bootstrap_mean_ci95_low": 0.03369799567116124,
+          "count": 3,
+          "max": 0.043402488412515774,
+          "mean": 0.037535955599929775,
+          "median": 0.03550738271611232,
+          "min": 0.03369799567116124,
+          "stddev": 0.005160486973190643
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.04552952767800419,
+          "bootstrap_mean_ci95_low": 0.03560899809904156,
+          "count": 3,
+          "max": 0.04552952767800419,
+          "mean": 0.041402185850035675,
+          "median": 0.043068031773061274,
+          "min": 0.03560899809904156,
+          "stddev": 0.005165801850750167
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.18189033069647884,
+          "bootstrap_mean_ci95_low": 0.14757054152432839,
+          "count": 3,
+          "max": 0.18189033069647884,
+          "mean": 0.16611105412400032,
+          "median": 0.16887229015119376,
+          "min": 0.14757054152432839,
+          "stddev": 0.017325712121111128
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.5578578070970248,
+          "bootstrap_mean_ci95_low": 0.17121400616597385,
+          "count": 3,
+          "max": 0.5578578070970248,
+          "mean": 0.397912742270467,
+          "median": 0.4646664135484024,
+          "min": 0.17121400616597385,
+          "stddev": 0.2017805656435092
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "invalid_runs": 0,
+  "measurement_duration_seconds": 8.0,
+  "omitted_by_bounded_priority": [
+    "all L1 points",
+    "no_shared_prefix L3",
+    "prefix_churn L3"
+  ],
+  "path_orders": {
+    "multi_turn_interleaved|L12|R1": [
+      "load_and_prefix",
+      "least_active",
+      "round_robin",
+      "prefix_affinity"
+    ],
+    "multi_turn_interleaved|L12|R2": [
+      "round_robin",
+      "load_and_prefix",
+      "prefix_affinity",
+      "least_active"
+    ],
+    "multi_turn_interleaved|L12|R3": [
+      "prefix_affinity",
+      "load_and_prefix",
+      "round_robin",
+      "least_active"
+    ],
+    "multi_turn_interleaved|L20|R1": [
+      "round_robin",
+      "least_active",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "multi_turn_interleaved|L20|R2": [
+      "least_active",
+      "round_robin",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "multi_turn_interleaved|L20|R3": [
+      "load_and_prefix",
+      "prefix_affinity",
+      "least_active",
+      "round_robin"
+    ],
+    "no_shared_prefix|L12|R1": [
+      "round_robin",
+      "least_active",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "no_shared_prefix|L12|R1|independent-v2": [
+      "load_and_prefix",
+      "least_active",
+      "round_robin",
+      "prefix_affinity"
+    ],
+    "no_shared_prefix|L12|R2": [
+      "least_active",
+      "round_robin",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "no_shared_prefix|L12|R2|independent-v2": [
+      "round_robin",
+      "load_and_prefix",
+      "prefix_affinity",
+      "least_active"
+    ],
+    "no_shared_prefix|L12|R3": [
+      "round_robin",
+      "least_active",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "no_shared_prefix|L12|R3|independent-v2": [
+      "prefix_affinity",
+      "load_and_prefix",
+      "round_robin",
+      "least_active"
+    ],
+    "prefix_churn|L12|R1": [
+      "load_and_prefix",
+      "least_active",
+      "round_robin",
+      "prefix_affinity"
+    ],
+    "prefix_churn|L12|R2": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity",
+      "round_robin"
+    ],
+    "prefix_churn|L12|R3": [
+      "least_active",
+      "load_and_prefix",
+      "round_robin",
+      "prefix_affinity"
+    ],
+    "stable_shared_prefix|L12|R1": [
+      "least_active",
+      "round_robin",
+      "prefix_affinity",
+      "load_and_prefix"
+    ],
+    "stable_shared_prefix|L12|R2": [
+      "load_and_prefix",
+      "prefix_affinity",
+      "least_active",
+      "round_robin"
+    ],
+    "stable_shared_prefix|L12|R3": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity",
+      "round_robin"
+    ],
+    "stable_shared_prefix|L20|R1": [
+      "least_active",
+      "round_robin",
+      "load_and_prefix",
+      "prefix_affinity"
+    ],
+    "stable_shared_prefix|L20|R2": [
+      "load_and_prefix",
+      "least_active",
+      "round_robin",
+      "prefix_affinity"
+    ],
+    "stable_shared_prefix|L20|R3": [
+      "round_robin",
+      "load_and_prefix",
+      "least_active",
+      "prefix_affinity"
+    ]
+  },
+  "schema_version": "servelab-prefix-routing-summary-v1",
+  "semantic_exclusion_runs": 12,
+  "total_runs": 84,
+  "valid_runs": 84
+}

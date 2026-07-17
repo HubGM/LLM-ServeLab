@@ -268,13 +268,19 @@ See [`docs/ROUTER_DESIGN.md`](docs/ROUTER_DESIGN.md) and
 [`docs/TWO_WORKER_BASELINE.md`](docs/TWO_WORKER_BASELINE.md) for routing,
 metrics, safety, and interpretation limits.
 
-## Prefix Directory And Shadow KV Analysis
+## Prefix Directory And Live KV Events
 
-Prompt 4A adds a token-block Prefix Directory and shadow-only KV locality
-analysis. It is disabled by default and does not change round-robin or
-least-active routing. The current fixed SGLang image contains KV event and
-cache-report code, but live event transport has not been enabled or verified;
-the default directory is therefore approximate and uses short TTLs.
+Prompt 4A added a token-block Prefix Directory and shadow analysis. Prompt 4B
+validated the fixed SGLang `0.5.6.post2` ZMQ KV event path end to end, verified
+16-token runtime blocks, and added experimental prefix-affinity and
+load-and-prefix routers with strict least-active fallback and deterministic
+canary support.
+
+The default server still has live prefix routing disabled. The real event,
+sequential shadow, and canary mechanics gates passed, but the three-repeat GPU
+matrix did not show a general stable performance advantage and found a
+no-shared-prefix TTFT regression. Active policies must therefore be selected
+only through explicit `server-sglang-4b-*.yaml` experiment configs.
 
 Run the CPU-only deterministic replay without starting a model Worker:
 
@@ -289,10 +295,15 @@ python scripts/replay_prefix_directory.py \
 ```
 
 Replay outputs contain only aggregate data. Estimated matched or saved tokens
-are not measured TTFT or throughput gains. See
+are not measured TTFT or throughput gains. Prompt 4B's tracked summaries are
+`benchmark/examples/live_kv_4b_validation_summary.json` and
+`benchmark/examples/prefix_routing_4b_summary.json`. Full records remain in the
+ignored results directory. See
 [`docs/PREFIX_DIRECTORY_DESIGN.md`](docs/PREFIX_DIRECTORY_DESIGN.md),
 [`docs/SGLANG_KV_CAPABILITY_REPORT.md`](docs/SGLANG_KV_CAPABILITY_REPORT.md),
-and [`docs/PREFIX_REPLAY_REPORT.md`](docs/PREFIX_REPLAY_REPORT.md).
+[`docs/LIVE_KV_EVENT_VALIDATION.md`](docs/LIVE_KV_EVENT_VALIDATION.md),
+[`docs/PREFIX_ROUTER_DESIGN.md`](docs/PREFIX_ROUTER_DESIGN.md), and
+[`docs/PREFIX_ROUTING_EXPERIMENT.md`](docs/PREFIX_ROUTING_EXPERIMENT.md).
 
 ## Run Tests
 

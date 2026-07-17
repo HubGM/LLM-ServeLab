@@ -13,7 +13,14 @@ from benchmark.tokenizer import BaseTokenizerAdapter
 
 
 LengthDistribution = Literal["fixed", "uniform", "normal", "lognormal"]
-WorkloadName = Literal["synthetic", "mixed", "shared_prefix", "multi_turn", "jsonl_trace"]
+WorkloadName = Literal[
+    "synthetic",
+    "no_shared_prefix",
+    "mixed",
+    "shared_prefix",
+    "multi_turn",
+    "jsonl_trace",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +107,11 @@ class SyntheticWorkloadGenerator:
         if workload == "synthetic":
             messages = self._fit_messages(
                 [], target_input, index + self.config.seed * 1_000_003
+            )
+        elif workload == "no_shared_prefix":
+            messages = self._fit_unique_messages(
+                target_input,
+                namespace=f"{self.config.seed}:{index}",
             )
         elif workload == "mixed":
             # Fixed 50/30/20 cycling keeps all repeated runs on the same trace.
@@ -215,9 +227,46 @@ class SyntheticWorkloadGenerator:
                 return candidate
         return best
 
+    def _fit_unique_messages(
+        self, target: int, *, namespace: str
+    ) -> list[dict[str, str]]:
+        best_messages: list[dict[str, str]] | None = None
+        best_distance = math.inf
+        low = 1
+        high = max(16, target * 3 + 32)
+        while low <= high:
+            count = (low + high) // 2
+            content = self._unique_words(count, namespace)
+            candidate = [{"role": "user", "content": content}]
+            measured = self.tokenizer.count_messages(candidate)
+            distance = abs(measured - target)
+            if distance < best_distance:
+                best_messages = candidate
+                best_distance = distance
+            if measured < target:
+                low = count + 1
+            elif measured > target:
+                high = count - 1
+            else:
+                return candidate
+        assert best_messages is not None
+        return best_messages
+
     def _words(self, count: int, salt: int) -> str:
         return " ".join(
             self._vocabulary[(salt + offset) % len(self._vocabulary)]
+            for offset in range(count)
+        )
+
+    @staticmethod
+    def _unique_words(count: int, namespace: str) -> str:
+        import hashlib
+
+        return " ".join(
+            "u"
+            + hashlib.sha256(
+                f"{namespace}:{offset}".encode("utf-8")
+            ).hexdigest()[:16]
             for offset in range(count)
         )
 

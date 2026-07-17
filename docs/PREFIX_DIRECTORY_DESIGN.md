@@ -9,10 +9,11 @@ scheduler. The Gateway chooses a Worker; SGLang still owns page allocation,
 RadixCache eviction, batching, prefill, and decode scheduling inside that
 Worker.
 
-Prompt 4A is shadow-only. Round-robin or least-active makes the real decision
-first. `ShadowPrefixAnalyzer` computes a counterfactual candidate afterward and
-cannot replace the selected Worker. It is disabled by default with
-`prefix.shadow_enabled: false`.
+Prompt 4A introduced the shadow-only directory. Prompt 4B added a live exact
+event source and experimental active policies. Round-robin or least-active
+still makes the formal decision unless an explicit shadow/canary/active Prompt
+4B config is selected. Live prefix routing remains disabled in the default
+server configuration.
 
 ## Token Block Hash Chain
 
@@ -91,8 +92,9 @@ directory mode, stale entries ignored, and Worker ID.
 
 - `NoopKVEventSource`: disabled and empty;
 - `ApproximateKVEventSource`: emits short-lived completion hypotheses;
-- `SGLangKVEventSourceStub`: reports UNSUPPORTED until the fixed-image protocol
-  is tested end to end.
+- `SGLangKVEventSource`: consumes the verified SGLang ZMQ multipart protocol
+  on an independent task and bridges native lifecycle events to exact directory
+  insert, remove, and clear operations.
 
 `KVEventProcessor` deduplicates event IDs, rejects out-of-order sequences,
 handles create/remove/reset/clear/snapshot boundaries, and applies source-
@@ -133,10 +135,18 @@ tenant authentication or access control. A deployment that does not supply a
 tenant-specific salt belongs to one explicit default isolation domain and must
 not mix tenants there.
 
-## Prompt 4B Interface
+## Live Prompt 4B Interface
 
-Prompt 4B may consume `PrefixMatchResult` only after exact event transport,
-active block size, tokenizer identity, generation, and tenant metadata are
-verified. A real load-and-prefix policy should combine consecutive matched
-tokens with active load and preserve RR/least-active fallback, timeout, health,
-and failover behavior. Approximate evidence must remain shadow-only.
+The fixed SGLang runtime publishes topic, unsigned big-endian sequence, and a
+msgpack `EventBatch` as three ZMQ frames. `BlockStored`, `BlockRemoved`, and
+`AllBlocksCleared` are supported. The live gate verified `BlockStored`, safe
+clear, restart generation invalidation, and a runtime block size of 16.
+`BlockRemoved` is wire/unit verified but was not forced through an unsafe live
+eviction test on the shared server.
+
+Only healthy, gap-free, compatible exact evidence may influence
+`PrefixAffinityRouter` or `LoadAndPrefixRouter`. Approximate evidence remains
+shadow-only. Any stale source, unresolved sequence gap, unverified block size,
+generation/model/tokenizer/tenant mismatch, overload, timeout, or exception
+falls back to least-active. See `LIVE_KV_EVENT_VALIDATION.md` for protocol and
+gate evidence and `PREFIX_ROUTER_DESIGN.md` for the active algorithms.

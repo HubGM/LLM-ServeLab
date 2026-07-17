@@ -43,18 +43,18 @@ class TokenBlockHasher:
         token_ids = tuple(int(token_id) for token_id in prompt_token_ids)
         if any(token_id < 0 for token_id in token_ids):
             raise ValueError("prompt token IDs must be non-negative")
-        tokenizer_digest = (
-            tokenizer_fingerprint.digest
-            if isinstance(tokenizer_fingerprint, TokenizerFingerprint)
-            else str(tokenizer_fingerprint)
+        (
+            normalized_model,
+            model_fingerprint,
+            tokenizer_digest,
+            tenant_fingerprint,
+            lora_fingerprint,
+        ) = self._hash_context(
+            model_id=model_id,
+            tokenizer_fingerprint=tokenizer_fingerprint,
+            lora_id=lora_id,
+            tenant_cache_salt=tenant_cache_salt,
         )
-        normalized_model = normalize_identifier(model_id)
-        tenant_fingerprint = secret_fingerprint(
-            tenant_cache_salt,
-            domain="servelab-prefix-tenant-v1",
-        )
-        model_fingerprint = self._digest({"model_id": normalized_model})
-        lora_fingerprint = self._digest({"lora_id": lora_id}) if lora_id else None
         full_block_count = len(token_ids) // self.block_size
         partial_tokens = len(token_ids) % self.block_size
         parent_digest: str | None = None
@@ -63,18 +63,15 @@ class TokenBlockHasher:
         for block_index in range(full_block_count):
             start = block_index * self.block_size
             full_block = token_ids[start : start + self.block_size]
-            payload = {
-                "version": self.SCHEMA_VERSION,
-                "parent_block_hash": parent_digest,
-                "token_ids": full_block,
-                "model_id": normalized_model,
-                "tokenizer_fingerprint": tokenizer_digest,
-                "lora_fingerprint": lora_fingerprint,
-                "tenant_fingerprint": tenant_fingerprint,
-                "multimodal_hash": multimodal_hash,
-                "block_size": self.block_size,
-            }
-            parent_digest = self._digest(payload)
+            parent_digest = self._hash_block_with_context(
+                full_block,
+                parent_block_hash=parent_digest,
+                normalized_model=normalized_model,
+                tokenizer_digest=tokenizer_digest,
+                lora_fingerprint=lora_fingerprint,
+                tenant_fingerprint=tenant_fingerprint,
+                multimodal_hash=multimodal_hash,
+            )
             block_hashes.append(parent_digest)
 
         return BlockHashChain(
@@ -89,6 +86,114 @@ class TokenBlockHasher:
             tenant_fingerprint=tenant_fingerprint,
             schema_version=self.SCHEMA_VERSION,
             hash_algorithm=self.hash_algorithm,
+        )
+
+    def hash_block(
+        self,
+        block_token_ids: Sequence[int],
+        *,
+        parent_block_hash: str | None,
+        model_id: str,
+        tokenizer_fingerprint: TokenizerFingerprint | str,
+        lora_id: str | None = None,
+        tenant_cache_salt: str | bytes | None = None,
+        multimodal_hash: str | None = None,
+    ) -> str:
+        """Hash one backend-verified full block onto an existing hash chain."""
+        token_ids = tuple(int(token_id) for token_id in block_token_ids)
+        if len(token_ids) != self.block_size:
+            raise ValueError("block_token_ids must contain exactly block_size tokens")
+        if any(token_id < 0 for token_id in token_ids):
+            raise ValueError("block token IDs must be non-negative")
+        (
+            normalized_model,
+            _,
+            tokenizer_digest,
+            tenant_fingerprint,
+            lora_fingerprint,
+        ) = self._hash_context(
+            model_id=model_id,
+            tokenizer_fingerprint=tokenizer_fingerprint,
+            lora_id=lora_id,
+            tenant_cache_salt=tenant_cache_salt,
+        )
+        return self._hash_block_with_context(
+            token_ids,
+            parent_block_hash=parent_block_hash,
+            normalized_model=normalized_model,
+            tokenizer_digest=tokenizer_digest,
+            lora_fingerprint=lora_fingerprint,
+            tenant_fingerprint=tenant_fingerprint,
+            multimodal_hash=multimodal_hash,
+        )
+
+    def context_fingerprints(
+        self,
+        *,
+        model_id: str,
+        tokenizer_fingerprint: TokenizerFingerprint | str,
+        lora_id: str | None = None,
+        tenant_cache_salt: str | bytes | None = None,
+    ) -> tuple[str, str, str]:
+        _, model, tokenizer, tenant, _ = self._hash_context(
+            model_id=model_id,
+            tokenizer_fingerprint=tokenizer_fingerprint,
+            lora_id=lora_id,
+            tenant_cache_salt=tenant_cache_salt,
+        )
+        return model, tokenizer, tenant
+
+    def _hash_context(
+        self,
+        *,
+        model_id: str,
+        tokenizer_fingerprint: TokenizerFingerprint | str,
+        lora_id: str | None,
+        tenant_cache_salt: str | bytes | None,
+    ) -> tuple[str, str, str, str, str | None]:
+        tokenizer_digest = (
+            tokenizer_fingerprint.digest
+            if isinstance(tokenizer_fingerprint, TokenizerFingerprint)
+            else str(tokenizer_fingerprint)
+        )
+        normalized_model = normalize_identifier(model_id)
+        tenant_fingerprint = secret_fingerprint(
+            tenant_cache_salt,
+            domain="servelab-prefix-tenant-v1",
+        )
+        model_fingerprint = self._digest({"model_id": normalized_model})
+        lora_fingerprint = self._digest({"lora_id": lora_id}) if lora_id else None
+        return (
+            normalized_model,
+            model_fingerprint,
+            tokenizer_digest,
+            tenant_fingerprint,
+            lora_fingerprint,
+        )
+
+    def _hash_block_with_context(
+        self,
+        token_ids: tuple[int, ...],
+        *,
+        parent_block_hash: str | None,
+        normalized_model: str,
+        tokenizer_digest: str,
+        lora_fingerprint: str | None,
+        tenant_fingerprint: str,
+        multimodal_hash: str | None,
+    ) -> str:
+        return self._digest(
+            {
+                "version": self.SCHEMA_VERSION,
+                "parent_block_hash": parent_block_hash,
+                "token_ids": token_ids,
+                "model_id": normalized_model,
+                "tokenizer_fingerprint": tokenizer_digest,
+                "lora_fingerprint": lora_fingerprint,
+                "tenant_fingerprint": tenant_fingerprint,
+                "multimodal_hash": multimodal_hash,
+                "block_size": self.block_size,
+            }
         )
 
     def _digest(self, payload: object) -> str:

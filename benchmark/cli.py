@@ -29,7 +29,14 @@ def build_parser(defaults: dict[str, Any] | None = None) -> argparse.ArgumentPar
     )
     parser.add_argument(
         "--workload",
-        choices=("synthetic", "mixed", "shared_prefix", "multi_turn", "jsonl_trace"),
+        choices=(
+            "synthetic",
+            "no_shared_prefix",
+            "mixed",
+            "shared_prefix",
+            "multi_turn",
+            "jsonl_trace",
+        ),
     )
     parser.add_argument("--input-len", type=int)
     parser.add_argument("--output-len", type=int)

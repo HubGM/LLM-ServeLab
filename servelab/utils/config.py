@@ -38,6 +38,8 @@ class WorkerConfig:
     timeout_seconds: float = 120.0
     health_interval_seconds: float = 5.0
     gpu_id: int | None = None
+    kv_event_endpoint: str | None = None
+    kv_event_topic: str = "kv-events"
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,17 @@ class PrefixConfig:
     max_blocks: int = 100_000
     shadow_timeout_ms: float = 5.0
     model_id: str = "configured-worker-model"
+    live_event_enabled: bool = False
+    routing_mode: str = "shadow"
+    active_policy: str = "prefix_affinity"
+    tokenizer_path: str | None = None
+    canary_fraction: float = 0.05
+    router_decision_timeout_ms: float = 10.0
+    prefill_tokens_per_second: float = 1280.0
+    decode_tokens_per_second: float = 34.0
+    active_request_cost_seconds: float = 1.0
+    queued_request_cost_seconds: float = 0.05
+    canary_slo_seconds: float = 2.0
 
 
 @dataclass(frozen=True)
@@ -103,6 +116,17 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_blocks": PrefixConfig.max_blocks,
         "shadow_timeout_ms": PrefixConfig.shadow_timeout_ms,
         "model_id": PrefixConfig.model_id,
+        "live_event_enabled": PrefixConfig.live_event_enabled,
+        "routing_mode": PrefixConfig.routing_mode,
+        "active_policy": PrefixConfig.active_policy,
+        "tokenizer_path": PrefixConfig.tokenizer_path,
+        "canary_fraction": PrefixConfig.canary_fraction,
+        "router_decision_timeout_ms": PrefixConfig.router_decision_timeout_ms,
+        "prefill_tokens_per_second": PrefixConfig.prefill_tokens_per_second,
+        "decode_tokens_per_second": PrefixConfig.decode_tokens_per_second,
+        "active_request_cost_seconds": PrefixConfig.active_request_cost_seconds,
+        "queued_request_cost_seconds": PrefixConfig.queued_request_cost_seconds,
+        "canary_slo_seconds": PrefixConfig.canary_slo_seconds,
     },
 }
 
@@ -144,16 +168,55 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
         max_blocks=int(prefix_data.get("max_blocks", 100_000)),
         shadow_timeout_ms=float(prefix_data.get("shadow_timeout_ms", 5.0)),
         model_id=str(prefix_data.get("model_id", "configured-worker-model")),
+        live_event_enabled=bool(prefix_data.get("live_event_enabled", False)),
+        routing_mode=str(prefix_data.get("routing_mode", "shadow")).lower(),
+        active_policy=str(prefix_data.get("active_policy", "prefix_affinity")).lower(),
+        tokenizer_path=(
+            str(prefix_data["tokenizer_path"])
+            if prefix_data.get("tokenizer_path") is not None
+            else None
+        ),
+        canary_fraction=float(prefix_data.get("canary_fraction", 0.05)),
+        router_decision_timeout_ms=float(
+            prefix_data.get("router_decision_timeout_ms", 10.0)
+        ),
+        prefill_tokens_per_second=float(
+            prefix_data.get("prefill_tokens_per_second", 1280.0)
+        ),
+        decode_tokens_per_second=float(
+            prefix_data.get("decode_tokens_per_second", 34.0)
+        ),
+        active_request_cost_seconds=float(
+            prefix_data.get("active_request_cost_seconds", 1.0)
+        ),
+        queued_request_cost_seconds=float(
+            prefix_data.get("queued_request_cost_seconds", 0.05)
+        ),
+        canary_slo_seconds=float(prefix_data.get("canary_slo_seconds", 2.0)),
     )
     if prefix_config.directory_mode not in {"approximate", "exact", "trace_replay"}:
         raise ValueError("prefix.directory_mode must be approximate, exact, or trace_replay")
     if prefix_config.block_size_source not in {"estimated", "backend_verified"}:
         raise ValueError("prefix.block_size_source must be estimated or backend_verified")
+    if prefix_config.routing_mode not in {"shadow", "canary", "active"}:
+        raise ValueError("prefix.routing_mode must be shadow, canary, or active")
+    if prefix_config.active_policy not in {"prefix_affinity", "load_and_prefix"}:
+        raise ValueError(
+            "prefix.active_policy must be prefix_affinity or load_and_prefix"
+        )
+    if not 0 <= prefix_config.canary_fraction <= 1:
+        raise ValueError("prefix.canary_fraction must be between zero and one")
     if (
         prefix_config.block_size <= 0
         or prefix_config.directory_ttl_seconds <= 0
         or prefix_config.max_blocks <= 0
         or prefix_config.shadow_timeout_ms <= 0
+        or prefix_config.router_decision_timeout_ms <= 0
+        or prefix_config.prefill_tokens_per_second <= 0
+        or prefix_config.decode_tokens_per_second <= 0
+        or prefix_config.active_request_cost_seconds < 0
+        or prefix_config.queued_request_cost_seconds < 0
+        or prefix_config.canary_slo_seconds <= 0
     ):
         raise ValueError("prefix numeric settings must be greater than zero")
 
@@ -266,6 +329,12 @@ def _worker_config_from_mapping(data: Any) -> WorkerConfig | None:
         timeout_seconds=float(data.get("timeout_seconds", 120.0)),
         health_interval_seconds=float(data.get("health_interval_seconds", 5.0)),
         gpu_id=(int(data["gpu_id"]) if data.get("gpu_id") is not None else None),
+        kv_event_endpoint=(
+            str(data["kv_event_endpoint"])
+            if data.get("kv_event_endpoint") is not None
+            else None
+        ),
+        kv_event_topic=str(data.get("kv_event_topic", "kv-events")),
     )
 
 

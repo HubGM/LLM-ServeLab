@@ -82,6 +82,10 @@ class BenchmarkHTTPClient:
             "max_tokens": item.expected_output_tokens,
             "stream": self.config.stream,
         }
+        if self.config.stream:
+            payload["stream_options"] = {"include_usage": True}
+        if item.session_id:
+            payload["user"] = item.session_id
         if self.config.temperature is not None:
             payload["temperature"] = self.config.temperature
         headers = {
@@ -106,6 +110,18 @@ class BenchmarkHTTPClient:
                 record.routing_reason_code = response.headers.get(
                     "x-servelab-routing-reason"
                 )
+                record.live_shadow_worker_id = response.headers.get(
+                    "x-servelab-live-shadow-worker-id"
+                )
+                record.predicted_matched_tokens = _optional_int_header(
+                    response, "x-servelab-live-shadow-matched-tokens"
+                )
+                record.actual_worker_predicted_matched_tokens = _optional_int_header(
+                    response, "x-servelab-live-actual-matched-tokens"
+                )
+                exact_usable = response.headers.get("x-servelab-live-exact-usable")
+                if exact_usable in {"true", "false"}:
+                    record.live_exact_usable = exact_usable == "true"
                 record.selection_timestamp_monotonic = _optional_float_header(
                     response, "x-servelab-selection-time-monotonic"
                 )
@@ -211,6 +227,7 @@ class BenchmarkHTTPClient:
         if event.malformed:
             record.malformed_sse_count += 1
             return output, previous_tokens, False
+        self._record_usage(event.json_data, record)
         content = openai_delta_content(event)
         if not content:
             return output, previous_tokens, False
@@ -231,6 +248,7 @@ class BenchmarkHTTPClient:
         payload: Any = response.json()
         if not isinstance(payload, dict):
             raise ValueError("Non-streaming response must be a JSON object")
+        self._record_usage(payload, record)
         choices = payload.get("choices")
         if not isinstance(choices, list) or not choices:
             raise ValueError("Non-streaming response has no choices")
@@ -242,6 +260,20 @@ class BenchmarkHTTPClient:
             raise ValueError("Non-streaming response has no assistant content")
         record.response_completed = True
         return message["content"]
+
+    @staticmethod
+    def _record_usage(payload: dict[str, Any] | None, record: RequestRecord) -> None:
+        if not isinstance(payload, dict):
+            return
+        usage = payload.get("usage")
+        if not isinstance(usage, dict):
+            return
+        details = usage.get("prompt_tokens_details")
+        if not isinstance(details, dict):
+            return
+        cached = details.get("cached_tokens")
+        if isinstance(cached, int) and not isinstance(cached, bool) and cached >= 0:
+            record.reported_cached_tokens = cached
 
 
 def _optional_float_header(response: httpx.Response, name: str) -> float | None:

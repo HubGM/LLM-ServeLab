@@ -8,25 +8,24 @@ Prompt 4A inspected only local image
 used `--network none` and a read-only root filesystem, and was removed
 automatically. It did not mount a model, start a server, or download data.
 
-The classifications below distinguish source and CLI inspection from a live
-model-backed protocol test. Prompt 4A did not enable these features on an
-existing Worker.
+The classifications below preserve the Prompt 4A probe boundary and include
+the subsequent Prompt 4B live result where noted.
 
 ## Capability Matrix
 
 | Capability | Classification | Evidence and limit |
 | --- | --- | --- |
 | Radix prefix cache | SUPPORTED_AND_VERIFIED | CLI contains `--disable-radix-cache`; `RadixCache` is present. Verification is source/CLI only. |
-| KV block store/remove/clear events | PRESENT_BUT_UNVERIFIED | `BlockStored`, `BlockRemoved`, and `AllBlocksCleared` are emitted by `RadixCache`; no live Worker event was consumed. |
-| ZMQ KV event transport | PRESENT_BUT_UNVERIFIED | `--kv-events-config` accepts `null` or `zmq`; the ZMQ publisher uses PUB plus optional ROUTER replay. No endpoint was opened in 4A. |
-| Ordered/replayable delivery | PRESENT_BUT_UNVERIFIED | Publisher frames contain a monotonic sequence and an in-memory replay buffer. End-to-end loss/reconnect behavior was not exercised. |
-| Aggregate prefix cache hit metric | PRESENT_BUT_UNVERIFIED | `sglang:cache_hit_rate` and prefill cached-token counters exist behind `--enable-metrics`. Current baseline Workers did not enable them. |
-| Per-request matched/cached tokens | PRESENT_BUT_UNVERIFIED | `--enable-cache-report` and response-side `cached_tokens` fields exist. Gateway parsing and runtime semantics are not verified. |
+| KV block store/remove/clear events | LIVE_PARTIALLY_VERIFIED | Prompt 4B consumed real `BlockStored` and `AllBlocksCleared`. `BlockRemoved` is wire/unit verified but was not forced through unsafe eviction pressure. |
+| ZMQ KV event transport | LIVE_VERIFIED | Prompt 4B consumed the real three-frame topic/sequence/msgpack stream from two Workers. |
+| Ordered/replayable delivery | LIVE_PARTIALLY_VERIFIED | Sequence parsing, zero-gap operation, and restart survival were verified. An induced network-gap replay test was not performed. |
+| Aggregate prefix cache hit metric | LIVE_VERIFIED_AGGREGATE_ONLY | Prompt 4B enabled metrics and used counters directionally. They remain aggregate rather than block-presence proof. |
+| Per-request matched/cached tokens | LIVE_VERIFIED_WHEN_NONZERO | A repeated request reported 1,552 cached tokens. This version omits the detail when the value is zero. |
 | Worker KV utilization | PRESENT_BUT_UNVERIFIED | Scheduler metrics contain token usage, active/total KV capacity, and prefix hit rate. They are aggregate, not block-presence proof. |
-| Active backend page size | REQUIRES_WORKER_CHANGE | Source defaults `page_size` to 1 and may change it for attention backends. There is no verified value from the E1/E2 running Worker. |
+| Active backend page size | LIVE_VERIFIED | Both Prompt 4B Workers emitted and used a 16-token runtime block size. |
 | Tenant/model/tokenizer identity in native events | NOT_FOUND | Native events do not carry the complete ServeLab compatibility and tenant-isolation key. A trusted adapter must attach verified metadata. |
-| Worker restart generation in native events | NOT_FOUND | Endpoint identity and external lifecycle state must supply generation/reset semantics. |
-| ServeLab live SGLang consumer | REQUIRES_WORKER_CHANGE | 4A intentionally ships `SGLangKVEventSourceStub`, whose health is `UNSUPPORTED`; it does not fabricate events. |
+| Worker restart generation in native events | ADAPTED_EXTERNALLY | Native events omit it; ServeLab increments generation and invalidates old Worker entries on verified lifecycle restart. |
+| ServeLab live SGLang consumer | LIVE_VERIFIED | `SGLangKVEventSource` runs an independent bounded ZMQ consumer and updates the exact directory. |
 
 ## Event Protocol Observed In Source
 
@@ -45,11 +44,10 @@ silently mixed in one directory.
 ## Block Size Decision
 
 The code-level default page size is 1, but backend-specific initialization may
-replace it. Because Prompt 4A did not start a model Worker or inspect a live
-scheduler, the active baseline value is not operationally verified. ServeLab
-therefore uses an experimental 16-token block in replay and marks it
-`ESTIMATED`. It must be replaced by a runtime-verified value before exact
-integration.
+replace it. Prompt 4A therefore marked replay's 16-token block `ESTIMATED`.
+Prompt 4B subsequently verified 16 from both live Workers and now marks the
+active exact source `BACKEND_VERIFIED`. Replay evidence remains distinct from
+live exact evidence even when the numeric block size is the same.
 
 ## Prompt 4A Mode
 
@@ -58,7 +56,9 @@ analysis and TRACE_REPLAY evidence for offline evaluation. Neither represents
 the real contents of a Worker KV cache. Approximate entries use short TTLs and
 are invalidated by Worker generation changes.
 
-Enabling exact SGLang events later requires a controlled Worker launch with KV
-publishing and metrics flags, a read-only protocol adapter, endpoint security,
-sequence/replay validation, generation handling, and compatibility metadata.
-Those are Prompt 4B prerequisites, not claims made by this report.
+Prompt 4B completed a controlled Worker launch with publishing and metrics,
+bounded protocol adaptation, endpoint isolation, sequence health, generation
+handling, and compatibility metadata. See `LIVE_KV_EVENT_VALIDATION.md` for
+the live evidence and its remaining replay/eviction limitations. The active
+routing performance gate remains a separate concern and is documented in
+`PREFIX_ROUTING_EXPERIMENT.md`.

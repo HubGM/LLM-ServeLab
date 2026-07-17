@@ -10,11 +10,12 @@ Prompt 3B implements only static registration, health filtering,
 round-robin, least-active, and one pre-output failover. It does not inspect or
 persist request prompts, prefixes, sessions, or model paths in metrics.
 
-Prompt 4A adds optional shadow prefix analysis. The existing policy still
-selects and acquires the real Worker first. Shadow then computes a
-counterfactual best-prefix Worker with a bounded deadline and cannot replace
-the selection. `PREDICTED_INSERTION` and `TRACE_REPLAY` directory entries are
-not real KV cache state and must remain shadow-only.
+Prompt 4A added optional shadow prefix analysis. Prompt 4B adds real SGLang KV
+event ingestion plus experimental prefix-affinity and load-and-prefix policies.
+`PREDICTED_INSERTION` and `TRACE_REPLAY` entries remain shadow-only; active
+policies require healthy, compatible `EXACT_EVENT` evidence. The default
+configuration still selects least-active without live prefix routing because
+the Prompt 4B no-shared-prefix performance gate did not pass.
 
 ## Selection Policies
 
@@ -42,14 +43,19 @@ closed and the error is reported without switching workers.
 
 ## Extension Boundary
 
-`RoutingDecision` carries only selected worker ID, policy, candidate count,
-monotonic decision time, and a safe reason code. Future KV-locality and
-prefix-aware policies can add cache-locality features outside this decision
-record while preserving the same Registry acquisition and streaming lifecycle.
+`RoutingDecision` carries only selected Worker ID, policy, candidate count,
+monotonic decision time, and a safe reason code. Live prefix features remain
+outside high-cardinality labels and preserve the same Registry acquisition and
+streaming lifecycle.
 
-The Prompt 4A interface exposes consecutive matched tokens, confidence,
-directory mode, estimated uncached prefill tokens, and current active requests.
-Prompt 4B may build a real load-and-prefix policy only after exact SGLang event
-transport, live page size, tokenizer/model identity, Worker generation, and
-tenant isolation are verified. Until then, no TTFT or throughput improvement
-is claimed.
+Prompt 4B verified SGLang event transport, 16-token runtime blocks,
+tokenizer/model identity, Worker generation invalidation, and tenant-isolated
+hashing. Prefix-affinity ranks consecutive exact matches with least-active
+tie-breaking and load guards. Load-and-prefix estimates uncached prefill,
+decode, queue/load, stale/confidence, and error time in seconds. Both have a
+bounded decision deadline and least-active fallback.
+
+The active policies are available only in explicit experiment configs. The
+real event, shadow, and canary mechanics gates passed, but the repeated matrix
+showed no general stable benefit and a no-shared-prefix TTFT regression. See
+`PREFIX_ROUTER_DESIGN.md` and `PREFIX_ROUTING_EXPERIMENT.md`.
