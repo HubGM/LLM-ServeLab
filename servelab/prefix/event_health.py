@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 from dataclasses import asdict, dataclass
 from enum import Enum
 
@@ -27,6 +28,10 @@ class EventHealthSnapshot:
     generation: int
     last_sequence: int | None
     last_event_time: float | None
+    last_publisher_timestamp: float | None
+    last_receive_timestamp: float | None
+    last_receive_monotonic: float | None
+    last_block_stored_receive_monotonic: float | None
     sequence_gap_count: int
     duplicate_count: int
     out_of_order_count: int
@@ -41,6 +46,10 @@ class EventHealthSnapshot:
     runtime_block_size: int | None
     block_size_verified: bool
     unresolved_sequence_gap: bool
+    event_visibility_delay_count: int
+    event_visibility_delay_p50_seconds: float | None
+    event_visibility_delay_p95_seconds: float | None
+    event_visibility_delay_p99_seconds: float | None
 
     def to_dict(self) -> dict[str, object]:
         data = asdict(self)
@@ -55,6 +64,10 @@ class EventHealthTracker:
         self.state = EventHealthState.STOPPED
         self.last_sequence: int | None = None
         self.last_event_time: float | None = None
+        self.last_publisher_timestamp: float | None = None
+        self.last_receive_timestamp: float | None = None
+        self.last_receive_monotonic: float | None = None
+        self.last_block_stored_receive_monotonic: float | None = None
         self.sequence_gap_count = 0
         self.duplicate_count = 0
         self.out_of_order_count = 0
@@ -69,6 +82,8 @@ class EventHealthTracker:
         self.runtime_block_size: int | None = None
         self.block_size_verified = False
         self.unresolved_sequence_gap = False
+        self._pending_completions: deque[float] = deque(maxlen=1024)
+        self._visibility_delays: deque[float] = deque(maxlen=4096)
 
     def mark_started(self) -> None:
         self.state = EventHealthState.STARTING
@@ -82,9 +97,16 @@ class EventHealthTracker:
         publisher_timestamp: float,
         *,
         now_unix: float | None = None,
+        now_monotonic: float | None = None,
     ) -> SequenceDisposition:
         now = time.time() if now_unix is None else now_unix
+        monotonic_now = (
+            time.monotonic() if now_monotonic is None else now_monotonic
+        )
         self.last_event_time = now
+        self.last_publisher_timestamp = publisher_timestamp
+        self.last_receive_timestamp = now
+        self.last_receive_monotonic = monotonic_now
         self.event_lag_seconds = max(0.0, now - publisher_timestamp)
         if self.last_sequence is None:
             self.last_sequence = sequence
@@ -121,6 +143,38 @@ class EventHealthTracker:
             self.state = EventHealthState.STALE
             return False
         return True
+
+    def observe_block_stored(
+        self, *, receive_monotonic: float | None = None
+    ) -> None:
+        received = (
+            time.monotonic()
+            if receive_monotonic is None
+            else receive_monotonic
+        )
+        self.last_block_stored_receive_monotonic = received
+        while self._pending_completions:
+            completed = self._pending_completions.popleft()
+            if completed <= received:
+                self._visibility_delays.append(received - completed)
+                break
+
+    def record_request_completion(
+        self,
+        *,
+        request_started_monotonic: float,
+        request_completed_monotonic: float,
+    ) -> None:
+        if request_completed_monotonic < request_started_monotonic:
+            raise ValueError("request completion must not precede request start")
+        stored = self.last_block_stored_receive_monotonic
+        if (
+            stored is not None
+            and request_started_monotonic <= stored <= request_completed_monotonic
+        ):
+            self._visibility_delays.append(0.0)
+            return
+        self._pending_completions.append(request_completed_monotonic)
 
     def mark_rebuilt(self) -> None:
         self.unresolved_sequence_gap = False
@@ -176,12 +230,19 @@ class EventHealthTracker:
         )
 
     def snapshot(self) -> EventHealthSnapshot:
+        visibility = tuple(self._visibility_delays)
         return EventHealthSnapshot(
             worker_id=self.worker_id,
             state=self.state,
             generation=self.generation,
             last_sequence=self.last_sequence,
             last_event_time=self.last_event_time,
+            last_publisher_timestamp=self.last_publisher_timestamp,
+            last_receive_timestamp=self.last_receive_timestamp,
+            last_receive_monotonic=self.last_receive_monotonic,
+            last_block_stored_receive_monotonic=(
+                self.last_block_stored_receive_monotonic
+            ),
             sequence_gap_count=self.sequence_gap_count,
             duplicate_count=self.duplicate_count,
             out_of_order_count=self.out_of_order_count,
@@ -196,12 +257,32 @@ class EventHealthTracker:
             runtime_block_size=self.runtime_block_size,
             block_size_verified=self.block_size_verified,
             unresolved_sequence_gap=self.unresolved_sequence_gap,
+            event_visibility_delay_count=len(visibility),
+            event_visibility_delay_p50_seconds=_percentile(visibility, 0.50),
+            event_visibility_delay_p95_seconds=_percentile(visibility, 0.95),
+            event_visibility_delay_p99_seconds=_percentile(visibility, 0.99),
         )
 
     def _advance_generation(self) -> None:
         self.generation += 1
         self.last_sequence = None
         self.last_event_time = None
+        self.last_publisher_timestamp = None
+        self.last_receive_timestamp = None
+        self.last_receive_monotonic = None
+        self.last_block_stored_receive_monotonic = None
         self.event_lag_seconds = None
         self.unresolved_sequence_gap = False
+        self._pending_completions.clear()
         self.state = EventHealthState.STARTING
+
+
+def _percentile(values: tuple[float, ...], quantile: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * quantile
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    weight = position - lower
+    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight

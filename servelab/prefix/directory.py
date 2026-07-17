@@ -3,18 +3,105 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import Counter
-from dataclasses import replace
-from typing import Any
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from typing import Any, Mapping
 
 from servelab.prefix.security import short_digest
 from servelab.prefix.types import (
     BlockHashChain,
+    BlockLifecycleState,
     DirectoryMode,
     DirectorySource,
     DirectoryUpdateResult,
     PrefixMatchResult,
     WorkerBlockPresence,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class PrefixDirectoryReadSnapshot:
+    entries: Mapping[str, Mapping[str, WorkerBlockPresence]]
+    worker_generations: Mapping[str, int]
+    size: int
+    version: int
+    created_monotonic: float
+
+    @classmethod
+    def empty(cls) -> PrefixDirectoryReadSnapshot:
+        return cls(
+            entries=MappingProxyType({}),
+            worker_generations=MappingProxyType({}),
+            size=0,
+            version=0,
+            created_monotonic=time.monotonic(),
+        )
+
+    def first_block_workers(
+        self,
+        block_hash: str,
+        *,
+        healthy_worker_ids: frozenset[str],
+        generations: Mapping[str, int],
+        now: float | None = None,
+        exact_only: bool = True,
+    ) -> frozenset[str]:
+        timestamp = time.monotonic() if now is None else now
+        matches = {
+            worker_id
+            for worker_id, presence in self.entries.get(block_hash, {}).items()
+            if worker_id in healthy_worker_ids
+            and presence.expiry_time > timestamp
+            and presence.generation == generations.get(worker_id, 0)
+            and (
+                not exact_only
+                or (
+                    presence.source is DirectorySource.EXACT_EVENT
+                    and presence.lifecycle_state
+                    is BlockLifecycleState.EVENT_CONFIRMED
+                )
+            )
+        }
+        return frozenset(matches)
+
+    def match(
+        self,
+        worker_id: str,
+        chain: BlockHashChain,
+        *,
+        generation: int | None = None,
+        now: float | None = None,
+        exact_only: bool = False,
+    ) -> PrefixMatchResult:
+        timestamp = time.monotonic() if now is None else now
+        expected_generation = (
+            self.worker_generations.get(worker_id, 0)
+            if generation is None
+            else generation
+        )
+        compatible: list[WorkerBlockPresence | None] = []
+        stale = 0
+        for block_hash in chain.block_hashes:
+            presence = self.entries.get(block_hash, {}).get(worker_id)
+            if presence is not None and presence.expiry_time <= timestamp:
+                stale += 1
+                presence = None
+            if presence is not None and not PrefixDirectory._compatible(
+                presence, chain, expected_generation
+            ):
+                presence = None
+            if (
+                presence is not None
+                and exact_only
+                and (
+                    presence.source is not DirectorySource.EXACT_EVENT
+                    or presence.lifecycle_state
+                    is not BlockLifecycleState.EVENT_CONFIRMED
+                )
+            ):
+                presence = None
+            compatible.append(presence)
+        return _match_result(worker_id, chain, compatible, stale)
 
 
 class PrefixDirectory:
@@ -39,21 +126,29 @@ class PrefixDirectory:
         self._worker_generations: dict[str, int] = {}
         self._lock = asyncio.Lock()
         self._evictions: Counter[str] = Counter()
+        self._snapshot_version = 0
+        self._read_snapshot = PrefixDirectoryReadSnapshot.empty()
 
     @property
     def eviction_counts(self) -> dict[str, int]:
         return dict(self._evictions)
+
+    def read_snapshot(self) -> PrefixDirectoryReadSnapshot:
+        return self._read_snapshot
 
     async def insert(
         self,
         presence: WorkerBlockPresence,
         *,
         now: float | None = None,
+        publish_snapshot: bool = True,
     ) -> DirectoryUpdateResult:
         timestamp = time.monotonic() if now is None else now
         async with self._lock:
             result = self._insert_locked(presence, timestamp)
-            self._sync_metrics_locked()
+            if publish_snapshot:
+                self._publish_read_snapshot_locked()
+                self._sync_metrics_locked()
             return result
 
     async def observe_chain(
@@ -108,6 +203,7 @@ class PrefixDirectory:
                         timestamp,
                     )
                 )
+            self._publish_read_snapshot_locked()
             self._sync_metrics_locked()
         return tuple(results)
 
@@ -118,6 +214,7 @@ class PrefixDirectory:
         *,
         source: DirectorySource = DirectorySource.EXACT_EVENT,
         event_sequence: int | None = None,
+        publish_snapshot: bool = True,
     ) -> DirectoryUpdateResult:
         async with self._lock:
             existing = self._entries.get(block_hash, {}).get(worker_id)
@@ -135,20 +232,30 @@ class PrefixDirectory:
                 self._remove_locked(worker_id, block_hash)
                 result = DirectoryUpdateResult("REMOVED")
             self._record_update("BLOCK_REMOVED", source, result.outcome)
-            self._sync_metrics_locked()
+            if publish_snapshot:
+                self._publish_read_snapshot_locked()
+                self._sync_metrics_locked()
             return result
+
+    async def publish_read_snapshot(self) -> int:
+        async with self._lock:
+            self._publish_read_snapshot_locked()
+            self._sync_metrics_locked()
+            return self._read_snapshot.version
 
     async def remove_worker(self, worker_id: str, *, reason: str = "worker_down") -> int:
         async with self._lock:
             removed = self._remove_worker_locked(worker_id)
             self._evictions[reason] += removed
             self._record_eviction(reason, removed)
+            self._publish_read_snapshot_locked()
             self._sync_metrics_locked()
             return removed
 
     async def set_worker_generation(self, worker_id: str, generation: int) -> int:
         async with self._lock:
             removed = self._set_generation_locked(worker_id, generation)
+            self._publish_read_snapshot_locked()
             self._sync_metrics_locked()
             return removed
 
@@ -165,6 +272,7 @@ class PrefixDirectory:
                 self._remove_locked(worker_id, block_hash)
             self._evictions["ttl"] += len(stale)
             self._record_eviction("ttl", len(stale))
+            self._publish_read_snapshot_locked()
             self._sync_metrics_locked()
             return len(stale)
 
@@ -424,3 +532,69 @@ class PrefixDirectory:
                     for presence in workers.values()
                 ),
             )
+
+    def _publish_read_snapshot_locked(self) -> None:
+        self._snapshot_version += 1
+        entries = {
+            block_hash: MappingProxyType(dict(workers))
+            for block_hash, workers in self._entries.items()
+        }
+        self._read_snapshot = PrefixDirectoryReadSnapshot(
+            entries=MappingProxyType(entries),
+            worker_generations=MappingProxyType(dict(self._worker_generations)),
+            size=self._size_locked(),
+            version=self._snapshot_version,
+            created_monotonic=time.monotonic(),
+        )
+
+
+def _match_result(
+    worker_id: str,
+    chain: BlockHashChain,
+    compatible: list[WorkerBlockPresence | None],
+    stale: int,
+) -> PrefixMatchResult:
+    set_overlap = sum(presence is not None for presence in compatible)
+    consecutive = 0
+    matched_presences: list[WorkerBlockPresence] = []
+    for presence in compatible:
+        if presence is None:
+            break
+        consecutive += 1
+        matched_presences.append(presence)
+    matched_tokens = consecutive * chain.block_size
+    ratio = (
+        matched_tokens / chain.total_prompt_tokens
+        if chain.total_prompt_tokens
+        else 0.0
+    )
+    first_missing = consecutive if consecutive < chain.full_block_count else None
+    quality = min(
+        (presence.confidence for presence in matched_presences),
+        default=0.0,
+    )
+    sources = tuple(presence.source for presence in matched_presences)
+    if not sources:
+        mode = DirectoryMode.EMPTY
+    elif all(source is DirectorySource.EXACT_EVENT for source in sources):
+        mode = DirectoryMode.EXACT
+    elif all(source is DirectorySource.TRACE_REPLAY for source in sources):
+        mode = DirectoryMode.TRACE_REPLAY
+    else:
+        mode = DirectoryMode.APPROXIMATE
+    return PrefixMatchResult(
+        total_prompt_tokens=chain.total_prompt_tokens,
+        full_block_count=chain.full_block_count,
+        partial_block_tokens=chain.partial_block_tokens,
+        matched_full_blocks=consecutive,
+        matched_tokens=matched_tokens,
+        match_ratio=ratio,
+        consecutive_prefix_blocks=consecutive,
+        first_missing_block_index=first_missing,
+        set_overlap_blocks=set_overlap,
+        directory_source_quality=quality,
+        directory_mode=mode,
+        stale_blocks_ignored=stale,
+        worker_id=worker_id,
+        matched_sources=sources,
+    )

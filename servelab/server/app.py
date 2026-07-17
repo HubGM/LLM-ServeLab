@@ -37,7 +37,12 @@ from servelab.prefix.types import BlockSizeSource, DirectoryMode, ShadowDecision
 from servelab.router import Router
 from servelab.router.canary import PrefixRoutingMode
 from servelab.router.decisions import RoutingDecision
-from servelab.router.live_prefix import LivePrefixRoutingRuntime, LiveShadowDecision
+from servelab.router.diagnostics import AsyncRouterDiagnosticRecorder
+from servelab.router.live_prefix import (
+    LivePrefixRoutingRuntime,
+    LiveRoutingResult,
+    LiveShadowDecision,
+)
 from servelab.router.load_and_prefix import LoadAndPrefixCostModel, LoadAndPrefixRouter
 from servelab.router.prefix_affinity import PrefixAffinityRouter
 from servelab.server.schemas import (
@@ -420,6 +425,8 @@ def _build_live_prefix_runtime(
     tokenizer = HuggingFacePromptTokenizer(
         tokenizer_impl,
         prefix_config.model_id,
+        cache_capacity=prefix_config.tokenizer_cache_capacity,
+        cache_ttl_seconds=prefix_config.tokenizer_cache_ttl_seconds,
     )
     prefix_metrics = PrefixMetrics()
     directory = PrefixDirectory(
@@ -452,14 +459,35 @@ def _build_live_prefix_runtime(
             health=tracker,
             metrics=prefix_metrics,
         )
-    cost_model = LoadAndPrefixCostModel(
-        active_request_cost_seconds=prefix_config.active_request_cost_seconds,
-        queued_request_cost_seconds=prefix_config.queued_request_cost_seconds,
-        stale_base_penalty_seconds=prefix_config.active_request_cost_seconds,
-        stale_age_penalty_seconds_per_second=0.01,
-        low_confidence_penalty_seconds=prefix_config.active_request_cost_seconds,
-        error_penalty_seconds=2.0 * prefix_config.active_request_cost_seconds,
-    )
+    if prefix_config.cost_model_path:
+        cost_model = LoadAndPrefixCostModel.from_artifact(
+            prefix_config.cost_model_path,
+            active_request_cost_seconds=(
+                prefix_config.active_request_cost_seconds
+            ),
+            queued_request_cost_seconds=(
+                prefix_config.queued_request_cost_seconds
+            ),
+        )
+    else:
+        cost_model = LoadAndPrefixCostModel(
+            active_request_cost_seconds=(
+                prefix_config.active_request_cost_seconds
+            ),
+            queued_request_cost_seconds=(
+                prefix_config.queued_request_cost_seconds
+            ),
+            stale_base_penalty_seconds=(
+                prefix_config.active_request_cost_seconds
+            ),
+            stale_age_penalty_seconds_per_second=0.01,
+            low_confidence_penalty_seconds=(
+                prefix_config.active_request_cost_seconds
+            ),
+            error_penalty_seconds=(
+                2.0 * prefix_config.active_request_cost_seconds
+            ),
+        )
     return LivePrefixRoutingRuntime(
         directory=directory,
         tokenizer=tokenizer,
@@ -476,6 +504,23 @@ def _build_live_prefix_runtime(
         prefill_tokens_per_second=prefix_config.prefill_tokens_per_second,
         decode_tokens_per_second=prefix_config.decode_tokens_per_second,
         canary_slo_seconds=prefix_config.canary_slo_seconds,
+        min_matched_blocks=prefix_config.min_matched_blocks,
+        min_matched_tokens=prefix_config.min_matched_tokens,
+        min_estimated_prefill_saving_ms=(
+            prefix_config.min_estimated_prefill_saving_ms
+        ),
+        cleanup_interval_seconds=(
+            prefix_config.directory_cleanup_interval_seconds
+        ),
+        diagnostics=AsyncRouterDiagnosticRecorder(
+            output_path=(
+                Path(prefix_config.diagnostic_output_path)
+                if prefix_config.diagnostic_output_path
+                else None
+            ),
+            sample_rate=prefix_config.diagnostic_sample_rate,
+            queue_capacity=prefix_config.diagnostic_queue_capacity,
+        ),
         metrics=prefix_metrics,
     )
 
@@ -698,15 +743,17 @@ async def _acquire_fleet_worker(
         if not candidates:
             return None
         decision = fleet.router.select_worker(payload, candidates)
+        live_result: LiveRoutingResult | None = None
         if (
             fleet.live_prefix is not None
             and fleet.live_prefix.mode is not PrefixRoutingMode.SHADOW
         ):
-            prefix_decision = await fleet.live_prefix.select_worker(
+            live_result = await fleet.live_prefix.route(
                 payload=payload,
                 workers=candidates,
                 stable_session_key=stable_session_key,
             )
+            prefix_decision = live_result.decision
             if prefix_decision.selected_worker_id:
                 decision = RoutingDecision(
                     selected_worker_id=prefix_decision.selected_worker_id,
@@ -728,14 +775,20 @@ async def _acquire_fleet_worker(
             headers = _routing_headers(decision, state)
             if shadow_decision is not None:
                 headers.update(_shadow_headers(shadow_decision))
-            live_shadow = await _analyze_live_shadow(
-                fleet,
-                payload,
-                decision=decision,
-                candidates=candidates,
-            )
-            if live_shadow is not None:
-                headers.update(_live_shadow_headers(live_shadow))
+            if live_result is not None:
+                headers.update(_live_active_headers(live_result))
+            elif (
+                fleet.live_prefix is not None
+                and fleet.live_prefix.mode is PrefixRoutingMode.SHADOW
+            ):
+                live_shadow = await _analyze_live_shadow(
+                    fleet,
+                    payload,
+                    decision=decision,
+                    candidates=candidates,
+                )
+                if live_shadow is not None:
+                    headers.update(_live_shadow_headers(live_shadow))
             return (
                 fleet.registry.get(state.worker_id),
                 state.worker_id,
@@ -802,6 +855,15 @@ async def _finish_fleet_attempt(
         state.active_requests_peak,
     )
     if fleet.live_prefix is not None:
+        completed_monotonic = time.monotonic()
+        if succeeded:
+            fleet.live_prefix.record_request_completion(
+                worker_id=worker_id,
+                request_started_monotonic=max(
+                    0.0, completed_monotonic - latency_seconds
+                ),
+                request_completed_monotonic=completed_monotonic,
+            )
         fleet.live_prefix.record_outcome(
             routing_policy=routing_policy,
             succeeded=succeeded,
@@ -949,6 +1011,23 @@ def _live_shadow_headers(decision: LiveShadowDecision) -> dict[str, str]:
         ),
         "X-Servelab-Live-Exact-Usable": (
             "true" if decision.exact_usable else "false"
+        ),
+        "X-Servelab-Live-Shadow-Reason": decision.safe_reason_code,
+    }
+
+
+def _live_active_headers(result: LiveRoutingResult) -> dict[str, str]:
+    decision = result.decision
+    return {
+        "X-Servelab-Live-Shadow-Worker-ID": decision.selected_worker_id,
+        "X-Servelab-Live-Shadow-Matched-Tokens": str(
+            decision.matched_prefix_tokens
+        ),
+        "X-Servelab-Live-Actual-Matched-Tokens": str(
+            decision.matched_prefix_tokens
+        ),
+        "X-Servelab-Live-Exact-Usable": (
+            "true" if result.exact_usable else "false"
         ),
         "X-Servelab-Live-Shadow-Reason": decision.safe_reason_code,
     }

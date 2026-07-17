@@ -36,6 +36,13 @@ class BlockSizeSource(str, Enum):
     ESTIMATED = "ESTIMATED"
 
 
+class BlockLifecycleState(str, Enum):
+    UNCONFIRMED = "UNCONFIRMED"
+    EVENT_CONFIRMED = "EVENT_CONFIRMED"
+    REMOVED = "REMOVED"
+    STALE = "STALE"
+
+
 @dataclass(frozen=True, slots=True)
 class BlockHashChain:
     block_hashes: tuple[str, ...]
@@ -66,6 +73,7 @@ class WorkerBlockPresence:
     tenant_fingerprint: str
     block_size: int
     event_sequence: int | None = None
+    lifecycle_state: BlockLifecycleState = BlockLifecycleState.UNCONFIRMED
 
 
 @dataclass(frozen=True, slots=True)

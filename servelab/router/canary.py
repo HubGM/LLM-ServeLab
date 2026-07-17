@@ -109,6 +109,25 @@ class PrefixRoutingController:
     ) -> PrefixRoutingDecision:
         if candidates is None and candidate_loader is None:
             raise ValueError("candidates or candidate_loader is required")
+        baseline_candidates = tuple(candidates or ())
+        healthy_baseline = tuple(
+            item for item in baseline_candidates if item.healthy
+        )
+        if self.mode is PrefixRoutingMode.SHADOW and healthy_baseline:
+            return _least_active(
+                healthy_baseline, "least_active", "mode_baseline"
+            )
+        if self.mode is PrefixRoutingMode.CANARY and (
+            not self.guard.enabled or not self.is_canary(stable_session_key)
+        ):
+            if not healthy_baseline:
+                raise LookupError("No healthy workers available")
+            reason = (
+                self.guard.disable_reason
+                or "outside_deterministic_canary_bucket"
+            )
+            return _least_active(healthy_baseline, "least_active", reason)
+
         loaded = candidates
         if candidate_loader is not None:
             try:
@@ -117,29 +136,17 @@ class PrefixRoutingController:
                 )
             except Exception:
                 # Routing failures are isolated from the serving request path.
-                if candidates:
-                    healthy_baseline = tuple(item for item in candidates if item.healthy)
-                    if healthy_baseline:
-                        return _least_active(
-                            healthy_baseline,
-                            "least_active",
-                            "router_context_failure",
-                        )
+                if healthy_baseline:
+                    return _least_active(
+                        healthy_baseline,
+                        "least_active",
+                        "router_context_failure",
+                    )
                 raise LookupError("No routing context or healthy baseline available")
         assert loaded is not None
         healthy = tuple(item for item in loaded if item.healthy)
         if not healthy:
             raise LookupError("No healthy workers available")
-        baseline = _least_active(healthy, "least_active", "mode_baseline")
-        if self.mode is PrefixRoutingMode.SHADOW:
-            return baseline
-        if self.mode is PrefixRoutingMode.CANARY and (
-            not self.guard.enabled or not self.is_canary(stable_session_key)
-        ):
-            reason = (
-                self.guard.disable_reason or "outside_deterministic_canary_bucket"
-            )
-            return _least_active(healthy, "least_active", reason)
         try:
             started = time.perf_counter()
             decision = self.active_selector(healthy)

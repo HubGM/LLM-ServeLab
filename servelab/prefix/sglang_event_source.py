@@ -10,7 +10,7 @@ from typing import Any
 import zmq
 import zmq.asyncio
 
-from servelab.prefix.block_hasher import TokenBlockHasher
+from servelab.prefix.block_hasher import TokenBlockHasher, TokenHashContext
 from servelab.prefix.directory import PrefixDirectory
 from servelab.prefix.event_health import (
     EventHealthState,
@@ -39,6 +39,7 @@ from servelab.prefix.sglang_wire import (
 from servelab.prefix.tokenizer import TokenizerFingerprint
 from servelab.prefix.types import (
     BlockSizeSource,
+    BlockLifecycleState,
     DirectorySource,
     WorkerBlockPresence,
 )
@@ -77,6 +78,7 @@ class SGLangEventDirectoryBridge:
         self.exact_ttl_seconds = exact_ttl_seconds
         self._native_to_servelab: dict[int, str] = {}
         self._hasher: TokenBlockHasher | None = None
+        self._hash_contexts: dict[str | None, TokenHashContext] = {}
 
     @property
     def hasher(self) -> TokenBlockHasher | None:
@@ -126,6 +128,8 @@ class SGLangEventDirectoryBridge:
                         block_size=self.health.runtime_block_size or 0,
                     )
                 )
+        if inserted or removed:
+            await self.directory.publish_read_snapshot()
         return (
             EventApplySummary(inserted, removed, cleared, ignored),
             tuple(emitted),
@@ -135,6 +139,7 @@ class SGLangEventDirectoryBridge:
         self.health.mark_worker_restart()
         self._native_to_servelab.clear()
         self._hasher = None
+        self._hash_contexts.clear()
         return await self.directory.set_worker_generation(
             self.worker_id, self.health.generation
         )
@@ -154,6 +159,7 @@ class SGLangEventDirectoryBridge:
             self.health.mark_runtime_reconfigured(event.block_size)
             self._native_to_servelab.clear()
             self._hasher = None
+            self._hash_contexts.clear()
             await self.directory.set_worker_generation(
                 self.worker_id, self.health.generation
             )
@@ -172,21 +178,29 @@ class SGLangEventDirectoryBridge:
                 self.health.mark_delivery_loss()
                 return None
         lora_id = str(event.lora_id) if event.lora_id is not None else None
-        block_hash = self._hasher.hash_block(
+        context = self._hash_contexts.get(lora_id)
+        if context is None:
+            context = self._hasher.build_context(
+                model_id=self.model_id,
+                tokenizer_fingerprint=self.tokenizer_fingerprint,
+                lora_id=lora_id,
+                tenant_cache_salt=self.tenant_cache_salt,
+            )
+            self._hash_contexts[lora_id] = context
+        block_hash = self._hasher.hash_block_with_context(
             event.token_ids,
             parent_block_hash=parent_hash,
-            model_id=self.model_id,
-            tokenizer_fingerprint=self.tokenizer_fingerprint,
-            lora_id=lora_id,
-            tenant_cache_salt=self.tenant_cache_salt,
+            context=context,
         )
         native_hash = event.block_hashes[0]
         self._native_to_servelab[native_hash] = block_hash
-        model, tokenizer, tenant = self._hasher.context_fingerprints(
-            model_id=self.model_id,
-            tokenizer_fingerprint=self.tokenizer_fingerprint,
-            lora_id=lora_id,
-            tenant_cache_salt=self.tenant_cache_salt,
+        model, tokenizer, tenant = (
+            context.model_fingerprint,
+            context.tokenizer_digest,
+            context.tenant_fingerprint,
+        )
+        self.health.observe_block_stored(
+            receive_monotonic=self.health.last_receive_monotonic
         )
         now = time.monotonic()
         await self.directory.insert(
@@ -204,8 +218,10 @@ class SGLangEventDirectoryBridge:
                 tenant_fingerprint=tenant,
                 block_size=event.block_size,
                 event_sequence=batch.sequence,
+                lifecycle_state=BlockLifecycleState.EVENT_CONFIRMED,
             ),
             now=now,
+            publish_snapshot=False,
         )
         return self._event(
             batch,
@@ -234,6 +250,7 @@ class SGLangEventDirectoryBridge:
                 block_hash,
                 source=DirectorySource.EXACT_EVENT,
                 event_sequence=batch.sequence,
+                publish_snapshot=False,
             )
             emitted.append(
                 self._event(
@@ -260,10 +277,19 @@ class SGLangEventDirectoryBridge:
     ) -> KVEvent:
         if model is None or tokenizer is None or tenant is None:
             if self._hasher is not None:
-                model, tokenizer, tenant = self._hasher.context_fingerprints(
-                    model_id=self.model_id,
-                    tokenizer_fingerprint=self.tokenizer_fingerprint,
-                    tenant_cache_salt=self.tenant_cache_salt,
+                context = self._hash_contexts.get(None)
+                if context is None:
+                    context = self._hasher.build_context(
+                        model_id=self.model_id,
+                        tokenizer_fingerprint=self.tokenizer_fingerprint,
+                        lora_id=None,
+                        tenant_cache_salt=self.tenant_cache_salt,
+                    )
+                    self._hash_contexts[None] = context
+                model, tokenizer, tenant = (
+                    context.model_fingerprint,
+                    context.tokenizer_digest,
+                    context.tenant_fingerprint,
                 )
             else:
                 model = tokenizer = tenant = "unavailable"

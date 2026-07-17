@@ -1,0 +1,33 @@
+server: {host: 127.0.0.1, port: 18881, log_level: warning}
+scheduler: {type: fcfs, max_batch_size: 1}
+backend:
+  type: worker_fleet
+  worker_config: configs/workers/sglang-4co-two-workers-least-active.yaml
+prefix:
+  shadow_enabled: false
+  live_event_enabled: true
+  routing_mode: active
+  active_policy: load_and_prefix
+  tokenizer_path: /lfs1/users/chyan/models/Qwen3-8B
+  model_id: /lfs1/users/chyan/models/Qwen3-8B
+  directory_mode: exact
+  block_size: 16
+  block_size_source: backend_verified
+  directory_ttl_seconds: 300
+  max_blocks: 100000
+  router_decision_timeout_ms: 5
+  prefill_tokens_per_second: 1280
+  decode_tokens_per_second: 34
+  active_request_cost_seconds: 0.02
+  queued_request_cost_seconds: 0.005
+  min_matched_blocks: 1
+  min_matched_tokens: 16
+  min_estimated_prefill_saving_ms: 5
+  tokenizer_cache_capacity: 512
+  tokenizer_cache_ttl_seconds: 60
+  directory_cleanup_interval_seconds: 1
+  diagnostic_sample_rate: 1
+  diagnostic_queue_capacity: 4096
+  diagnostic_output_path: benchmark/results/kv_router_4co_profile.jsonl
+  cost_model_path: benchmark/examples/kv_cost_model_4co.json
+  canary_slo_seconds: 2

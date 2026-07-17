@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from servelab.router.prefix_affinity import (
     PrefixRouteCandidate,
@@ -17,6 +20,12 @@ class LoadAndPrefixCostModel:
     stale_age_penalty_seconds_per_second: float
     low_confidence_penalty_seconds: float
     error_penalty_seconds: float
+    prefill_intercept_seconds: float = 0.0
+    prefill_seconds_per_uncached_token: float | None = None
+    calibration_min_tokens: int = 0
+    calibration_max_tokens: int | None = None
+    calibration_fit_mae_seconds: float | None = None
+    version: str = "baseline-rate-v1"
 
     def __post_init__(self) -> None:
         if any(
@@ -28,9 +37,20 @@ class LoadAndPrefixCostModel:
                 self.stale_age_penalty_seconds_per_second,
                 self.low_confidence_penalty_seconds,
                 self.error_penalty_seconds,
+                self.prefill_intercept_seconds,
             )
         ):
             raise ValueError("cost model values must be non-negative seconds")
+        if (
+            self.prefill_seconds_per_uncached_token is not None
+            and self.prefill_seconds_per_uncached_token <= 0
+        ):
+            raise ValueError("calibrated prefill token cost must be positive")
+        if self.calibration_min_tokens < 0 or (
+            self.calibration_max_tokens is not None
+            and self.calibration_max_tokens < self.calibration_min_tokens
+        ):
+            raise ValueError("invalid cost model calibration range")
 
     @classmethod
     def from_baseline(
@@ -48,6 +68,42 @@ class LoadAndPrefixCostModel:
             stale_age_penalty_seconds_per_second=0.01,
             low_confidence_penalty_seconds=median_active_request_seconds,
             error_penalty_seconds=2.0 * median_active_request_seconds,
+        )
+
+    @classmethod
+    def from_artifact(
+        cls,
+        path: str | Path,
+        *,
+        active_request_cost_seconds: float,
+        queued_request_cost_seconds: float,
+    ) -> LoadAndPrefixCostModel:
+        payload: Any = json.loads(Path(path).read_text(encoding="utf-8"))
+        if (
+            not isinstance(payload, dict)
+            or payload.get("schema_version")
+            != "servelab-kv-cost-model-v1"
+        ):
+            raise ValueError("unsupported KV cost model artifact")
+        training = payload.get("training_range")
+        fit = payload.get("fit")
+        if not isinstance(training, dict) or not isinstance(fit, dict):
+            raise ValueError("KV cost model artifact is incomplete")
+        return cls(
+            active_request_cost_seconds=active_request_cost_seconds,
+            queued_request_cost_seconds=queued_request_cost_seconds,
+            stale_base_penalty_seconds=active_request_cost_seconds,
+            stale_age_penalty_seconds_per_second=0.01,
+            low_confidence_penalty_seconds=active_request_cost_seconds,
+            error_penalty_seconds=2.0 * active_request_cost_seconds,
+            prefill_intercept_seconds=float(fit["intercept_seconds"]),
+            prefill_seconds_per_uncached_token=float(
+                fit["seconds_per_uncached_token"]
+            ),
+            calibration_min_tokens=int(training["uncached_tokens_min"]),
+            calibration_max_tokens=int(training["uncached_tokens_max"]),
+            calibration_fit_mae_seconds=float(fit["mae_seconds"]),
+            version=str(payload["model_version"]),
         )
 
 
@@ -73,8 +129,13 @@ class LoadAndPrefixRouter:
         if not all(candidate.block_size_verified for candidate in healthy):
             return _least_active(healthy, self.policy, "block_size_unverified")
         if any(
-            candidate.prefill_tokens_per_second is None
-            or candidate.prefill_tokens_per_second <= 0
+            (
+                self.cost_model.prefill_seconds_per_uncached_token is None
+                and (
+                    candidate.prefill_tokens_per_second is None
+                    or candidate.prefill_tokens_per_second <= 0
+                )
+            )
             or candidate.decode_tokens_per_second is None
             or candidate.decode_tokens_per_second <= 0
             for candidate in healthy
@@ -110,12 +171,19 @@ class LoadAndPrefixRouter:
         candidate: PrefixRouteCandidate,
         expected_output_tokens: int,
     ) -> tuple[tuple[str, float], ...]:
-        assert candidate.prefill_tokens_per_second is not None
         assert candidate.decode_tokens_per_second is not None
         uncached_tokens = max(
             0, candidate.prompt_tokens - candidate.matched_prefix_tokens
         )
-        prefill = uncached_tokens / candidate.prefill_tokens_per_second
+        if self.cost_model.prefill_seconds_per_uncached_token is None:
+            assert candidate.prefill_tokens_per_second is not None
+            prefill = uncached_tokens / candidate.prefill_tokens_per_second
+        else:
+            prefill = (
+                self.cost_model.prefill_intercept_seconds
+                + uncached_tokens
+                * self.cost_model.prefill_seconds_per_uncached_token
+            )
         decode = expected_output_tokens / candidate.decode_tokens_per_second
         load = (
             candidate.active_requests
@@ -134,6 +202,14 @@ class LoadAndPrefixRouter:
             max(0.0, 1.0 - candidate.directory_confidence)
             * self.cost_model.low_confidence_penalty_seconds
         )
+        if (
+            uncached_tokens < self.cost_model.calibration_min_tokens
+            or (
+                self.cost_model.calibration_max_tokens is not None
+                and uncached_tokens > self.cost_model.calibration_max_tokens
+            )
+        ):
+            stale += self.cost_model.calibration_fit_mae_seconds or 0.0
         error = (
             max(0.0, candidate.recent_error_rate)
             * self.cost_model.error_penalty_seconds

@@ -1,0 +1,25 @@
+workers:
+  - worker_id: sglang-4co-a
+    backend: sglang
+    base_url: http://127.0.0.1:18810
+    model: /models/model
+    gpu_id: 0
+    timeout_seconds: 120
+    kv_event_endpoint: tcp://127.0.0.1:18820
+    kv_event_topic: kv-events
+  - worker_id: sglang-4co-b
+    backend: sglang
+    base_url: http://127.0.0.1:18811
+    model: /models/model
+    gpu_id: 1
+    timeout_seconds: 120
+    kv_event_endpoint: tcp://127.0.0.1:18821
+    kv_event_topic: kv-events
+health:
+  interval_seconds: 2
+  timeout_seconds: 5
+  failure_threshold: 3
+  recovery_threshold: 2
+routing:
+  policy: least_active
+max_gateway_concurrency: 128

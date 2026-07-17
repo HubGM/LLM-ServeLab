@@ -102,6 +102,28 @@ PREFIX_ROUTER_OVERRIDES_TOTAL = Counter(
     "Requests selected by an active prefix routing policy.",
     ["policy"],
 )
+PREFIX_ROUTER_STAGE_SECONDS = Histogram(
+    "servelab_prefix_router_stage_seconds",
+    "Sampled KV router hot-path stage latency.",
+    ["policy", "mode", "stage"],
+    buckets=(
+        0.000001,
+        0.000005,
+        0.00001,
+        0.00005,
+        0.0001,
+        0.0005,
+        0.001,
+        0.005,
+        0.01,
+        0.05,
+    ),
+)
+PREFIX_TOKENIZER_CACHE_TOTAL = Counter(
+    "servelab_prefix_tokenizer_cache_total",
+    "Sampled tokenization cache outcomes.",
+    ["outcome"],
+)
 
 
 class PrefixMetrics:
@@ -173,6 +195,30 @@ class PrefixMetrics:
             ).inc()
         else:
             PREFIX_ROUTER_OVERRIDES_TOTAL.labels(policy=policy).inc()
+
+    def observe_hot_path(self, profile: Any) -> None:
+        stages = {
+            "request_normalization": profile.request_normalization_us,
+            "chat_template": profile.chat_template_us,
+            "tokenization": profile.tokenization_us,
+            "tokenizer_cache_lookup": profile.tokenizer_cache_lookup_us,
+            "block_hashing": profile.block_hashing_us,
+            "directory_lookup": profile.directory_lookup_us,
+            "prefix_match": profile.prefix_match_us,
+            "load_feature_read": profile.load_feature_read_us,
+            "cost_model": profile.cost_model_us,
+            "diagnostic_record": profile.diagnostic_record_us,
+            "total_router": profile.total_router_us,
+        }
+        for stage, microseconds in stages.items():
+            PREFIX_ROUTER_STAGE_SECONDS.labels(
+                policy=profile.policy,
+                mode=profile.mode,
+                stage=stage,
+            ).observe(max(0.0, microseconds) / 1_000_000)
+        PREFIX_TOKENIZER_CACHE_TOTAL.labels(
+            outcome="hit" if profile.tokenizer_cache_hit else "miss"
+        ).inc()
 
     def set_directory_state(
         self,
