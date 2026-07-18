@@ -110,6 +110,9 @@ class BenchmarkHTTPClient:
                 record.routing_reason_code = response.headers.get(
                     "x-servelab-routing-reason"
                 )
+                record.router_decision_us = _optional_float_header(
+                    response, "x-servelab-router-decision-us"
+                )
                 record.live_shadow_worker_id = response.headers.get(
                     "x-servelab-live-shadow-worker-id"
                 )

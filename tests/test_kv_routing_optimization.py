@@ -118,6 +118,7 @@ def setup_runtime(
     min_saving_ms: float = 0.0,
     timeout_seconds: float = 0.05,
     policy: str = "prefix_affinity",
+    cost_model_available: bool = True,
 ) -> tuple[
     LivePrefixRoutingRuntime,
     PrefixDirectory,
@@ -166,6 +167,7 @@ def setup_runtime(
         min_matched_blocks=1,
         min_matched_tokens=min_matched_tokens,
         min_estimated_prefill_saving_ms=min_saving_ms,
+        cost_model_available=cost_model_available,
         diagnostics=AsyncRouterDiagnosticRecorder(
             output_path=None,
             sample_rate=0.0,
@@ -279,13 +281,18 @@ def test_event_watermark_and_visibility_delay() -> None:
         request_completed_monotonic=10.5,
     )
     tracker.observe_block_stored(receive_monotonic=10.8)
+    tracker.observe_snapshot_published(
+        publish_monotonic=10.9,
+        correlate_completion=True,
+    )
     snapshot = tracker.snapshot()
     assert snapshot.last_sequence == 7
     assert snapshot.last_publisher_timestamp == 100.0
     assert snapshot.last_receive_timestamp == 100.2
     assert snapshot.last_receive_monotonic == 10.0
     assert snapshot.event_visibility_delay_count == 1
-    assert snapshot.event_visibility_delay_p50_seconds == pytest.approx(0.3)
+    assert snapshot.last_snapshot_publish_monotonic == 10.9
+    assert snapshot.event_visibility_delay_p50_seconds == pytest.approx(0.4)
 
 
 def test_no_full_block_fast_path() -> None:
@@ -579,6 +586,10 @@ def test_event_visible_before_completion_records_zero_delay() -> None:
     tracker.observe_batch(1, 100.0, now_unix=100.0, now_monotonic=10.0)
     tracker.observe_block_size(2)
     tracker.observe_block_stored(receive_monotonic=10.2)
+    tracker.observe_snapshot_published(
+        publish_monotonic=10.25,
+        correlate_completion=True,
+    )
     tracker.record_request_completion(
         request_started_monotonic=10.1,
         request_completed_monotonic=10.5,
@@ -586,6 +597,8 @@ def test_event_visible_before_completion_records_zero_delay() -> None:
     snapshot = tracker.snapshot()
     assert snapshot.event_visibility_delay_count == 1
     assert snapshot.event_visibility_delay_p99_seconds == 0.0
+    assert snapshot.last_visibility_receive_monotonic == 10.2
+    assert snapshot.last_visibility_snapshot_publish_monotonic == 10.25
 
 
 def test_router_metrics_have_only_bounded_labels() -> None:
@@ -653,3 +666,19 @@ def test_calibrated_model_does_not_require_prefill_rate() -> None:
     )
     assert not decision.fallback_used
     assert decision.estimated_cost_seconds is not None
+
+
+def test_unavailable_calibrated_model_falls_back_to_least_active() -> None:
+    async def scenario() -> None:
+        runtime, _, health, bridges, _ = setup_runtime(
+            policy="load_and_prefix",
+            cost_model_available=False,
+        )
+        health["a"].observe_batch(1, time.time(), now_unix=time.time())
+        await bridges["a"].apply_batch(stored_batch(sequence=1))
+        result = await route(runtime)
+        assert result.decision.fallback_used
+        assert result.decision.safe_reason_code == "cost_model_unavailable"
+        assert result.decision.selected_worker_id == "b"
+
+    asyncio.run(scenario())

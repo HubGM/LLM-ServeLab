@@ -130,6 +130,10 @@ class SGLangEventDirectoryBridge:
                 )
         if inserted or removed:
             await self.directory.publish_read_snapshot()
+        if inserted or removed or cleared:
+            self.health.observe_snapshot_published(
+                correlate_completion=inserted > 0,
+            )
         return (
             EventApplySummary(inserted, removed, cleared, ignored),
             tuple(emitted),

@@ -90,6 +90,7 @@ class RequestRecord:
     request_index: int | None = None
     routing_policy: str | None = None
     routing_reason_code: str | None = None
+    router_decision_us: float | None = None
     live_shadow_worker_id: str | None = None
     predicted_matched_tokens: int | None = None
     actual_worker_predicted_matched_tokens: int | None = None

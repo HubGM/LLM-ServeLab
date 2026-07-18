@@ -1,0 +1,33 @@
+schema_version: servelab-kv-calibration-config-v1
+worker_url: http://127.0.0.1:18810
+gateway_url: http://127.0.0.1:18880
+tokenizer: /lfs1/users/chyan/models/Qwen3-8B
+model_name: /models/model
+temperature: 0.0
+stream: true
+repeats: 3
+phase_a:
+  input_lengths: [64, 256, 1024]
+  output_lengths: [32]
+phase_b:
+  combinations:
+    - [64, 16]
+    - [64, 64]
+    - [128, 16]
+    - [128, 32]
+    - [128, 64]
+    - [256, 16]
+    - [256, 64]
+    - [512, 16]
+    - [512, 32]
+    - [512, 64]
+    - [1024, 16]
+    - [1024, 64]
+    - [2048, 16]
+    - [2048, 32]
+    - [2048, 64]
+cache_states: [cold, fully_cached_prefix, partially_cached_prefix]
+timeout_seconds: 120
+event_visibility_poll_timeout_seconds: 5
+gpu_sample_interval_seconds: 0.1
+runtime_block_size: 16

@@ -90,6 +90,7 @@ class LivePrefixRoutingRuntime:
         min_matched_tokens: int = 16,
         min_estimated_prefill_saving_ms: float = 5.0,
         cleanup_interval_seconds: float = 1.0,
+        cost_model_available: bool = True,
         diagnostics: AsyncRouterDiagnosticRecorder | None = None,
         metrics: Any | None = None,
     ) -> None:
@@ -118,6 +119,7 @@ class LivePrefixRoutingRuntime:
         self.min_matched_tokens = min_matched_tokens
         self.min_estimated_prefill_saving_ms = min_estimated_prefill_saving_ms
         self.cleanup_interval_seconds = cleanup_interval_seconds
+        self.cost_model_available = cost_model_available
         self.guard = CanaryGuard()
         self.diagnostics = diagnostics or AsyncRouterDiagnosticRecorder(
             output_path=None,
@@ -338,6 +340,7 @@ class LivePrefixRoutingRuntime:
             "directory_entries": snapshot.size,
             "directory_snapshot_version": snapshot.version,
             "diagnostics": self.diagnostics.snapshot(),
+            "cost_model_available": self.cost_model_available,
         }
 
     async def _build_candidates(
@@ -460,6 +463,9 @@ class LivePrefixRoutingRuntime:
         )
         if saving_ms < self.min_estimated_prefill_saving_ms:
             state.fast_path_reason = "prefix_below_saving_threshold"
+            return state
+        if self.policy == "load_and_prefix" and not self.cost_model_available:
+            state.fast_path_reason = "cost_model_unavailable"
             return state
 
         started = time.perf_counter_ns()

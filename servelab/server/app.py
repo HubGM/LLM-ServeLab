@@ -459,16 +459,38 @@ def _build_live_prefix_runtime(
             health=tracker,
             metrics=prefix_metrics,
         )
+    cost_model_available = True
     if prefix_config.cost_model_path:
-        cost_model = LoadAndPrefixCostModel.from_artifact(
-            prefix_config.cost_model_path,
-            active_request_cost_seconds=(
-                prefix_config.active_request_cost_seconds
-            ),
-            queued_request_cost_seconds=(
-                prefix_config.queued_request_cost_seconds
-            ),
-        )
+        try:
+            cost_model = LoadAndPrefixCostModel.from_artifact(
+                prefix_config.cost_model_path,
+                active_request_cost_seconds=(
+                    prefix_config.active_request_cost_seconds
+                ),
+                queued_request_cost_seconds=(
+                    prefix_config.queued_request_cost_seconds
+                ),
+            )
+        except (OSError, TypeError, ValueError, KeyError):
+            cost_model_available = False
+            cost_model = LoadAndPrefixCostModel(
+                active_request_cost_seconds=(
+                    prefix_config.active_request_cost_seconds
+                ),
+                queued_request_cost_seconds=(
+                    prefix_config.queued_request_cost_seconds
+                ),
+                stale_base_penalty_seconds=(
+                    prefix_config.active_request_cost_seconds
+                ),
+                stale_age_penalty_seconds_per_second=0.01,
+                low_confidence_penalty_seconds=(
+                    prefix_config.active_request_cost_seconds
+                ),
+                error_penalty_seconds=(
+                    2.0 * prefix_config.active_request_cost_seconds
+                ),
+            )
     else:
         cost_model = LoadAndPrefixCostModel(
             active_request_cost_seconds=(
@@ -512,6 +534,7 @@ def _build_live_prefix_runtime(
         cleanup_interval_seconds=(
             prefix_config.directory_cleanup_interval_seconds
         ),
+        cost_model_available=cost_model_available,
         diagnostics=AsyncRouterDiagnosticRecorder(
             output_path=(
                 Path(prefix_config.diagnostic_output_path)
@@ -742,7 +765,11 @@ async def _acquire_fleet_worker(
         candidates = await fleet.registry.healthy_workers(excluded)
         if not candidates:
             return None
+        router_started = time.perf_counter_ns()
         decision = fleet.router.select_worker(payload, candidates)
+        router_decision_us = (
+            time.perf_counter_ns() - router_started
+        ) / 1_000
         live_result: LiveRoutingResult | None = None
         if (
             fleet.live_prefix is not None
@@ -772,7 +799,11 @@ async def _acquire_fleet_worker(
                 decision=decision,
                 candidates=candidates,
             )
-            headers = _routing_headers(decision, state)
+            headers = _routing_headers(
+                decision,
+                state,
+                router_decision_us=router_decision_us,
+            )
             if shadow_decision is not None:
                 headers.update(_shadow_headers(shadow_decision))
             if live_result is not None:
@@ -802,7 +833,10 @@ async def _acquire_fleet_worker(
 
 
 def _routing_headers(
-    decision: RoutingDecision, state: WorkerState
+    decision: RoutingDecision,
+    state: WorkerState,
+    *,
+    router_decision_us: float | None = None,
 ) -> dict[str, str]:
     headers = {
         "X-Servelab-Routing-Policy": decision.policy,
@@ -817,6 +851,10 @@ def _routing_headers(
         ),
         "X-Servelab-Worker-Request-Ordinal": str(state.request_count),
     }
+    if router_decision_us is not None:
+        headers["X-Servelab-Router-Decision-Us"] = str(
+            max(0.0, router_decision_us)
+        )
     if state.last_health_check is not None:
         headers["X-Servelab-Last-Health-Check-Monotonic"] = str(
             state.last_health_check
@@ -1030,6 +1068,9 @@ def _live_active_headers(result: LiveRoutingResult) -> dict[str, str]:
             "true" if result.exact_usable else "false"
         ),
         "X-Servelab-Live-Shadow-Reason": decision.safe_reason_code,
+        "X-Servelab-Router-Decision-Us": str(
+            max(0.0, result.profile.total_router_us)
+        ),
     }
 
 

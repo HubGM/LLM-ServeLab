@@ -127,6 +127,14 @@ def summarize_records(
                 ],
                 "seconds",
             ),
+            "router_decision": distribution(
+                [
+                    record.router_decision_us / 1_000_000
+                    for record in sent
+                    if record.router_decision_us is not None
+                ],
+                "seconds",
+            ),
             "ttft": distribution(
                 [record.ttft for record in successful if record.ttft is not None],
                 "seconds",

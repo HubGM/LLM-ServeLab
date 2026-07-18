@@ -59,7 +59,7 @@ cleanup() {
     fi
   done
 }
-trap cleanup ERR INT TERM
+trap cleanup ERR HUP INT TERM
 
 launch() {
   local name="$1" worker="$2" gpu="$3" port="$4" event_port="$5"
@@ -86,5 +86,5 @@ launch() {
 launch llm-servelab-sglang-4co-a sglang-4co-a "$GPU_A" "$BASE_PORT" "$EVENT_BASE_PORT"
 launch llm-servelab-sglang-4co-b sglang-4co-b "$GPU_B" "$((BASE_PORT + 1))" "$((EVENT_BASE_PORT + 1))"
 "$ROOT/scripts/check_worker_fleet.sh" --base-port "$BASE_PORT" --timeout-seconds 600
-trap - ERR INT TERM
+trap - ERR HUP INT TERM
 echo "prompt_4co_workers_ready inference_ports=18810,18811 event_ports=18820,18821"

@@ -95,3 +95,12 @@ only through explicit Prompt 4B experiment configs. They are not enabled in
 `configs/server.yaml` because the three-repeat matrix did not demonstrate a
 general statistically stable benefit and showed a clear no-shared-prefix TTFT
 regression.
+
+Prompt 4C-O G1 retained this decision after a stricter optimized-path gate.
+The new path removed active live-shadow work and skipped full prefix matching
+and cost evaluation on first-block misses. Nevertheless, run-level Router p95
+was 5.7-12.8 ms for the two active policies, above the 5 ms budget, and
+prefix-affinity regressed L20 TTFT p95. Both policies therefore failed G1.
+Least-active remains the default, active KV routing remains off, and the G2
+benefit matrix is not authorized. See `KV_ROUTER_HOT_PATH_PROFILE.md` and
+`KV_ROUTING_G1_GATE.md` for the calibration, event-delay, and gate evidence.

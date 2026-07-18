@@ -1,0 +1,1040 @@
+{
+  "allow_g2": false,
+  "conditions": {
+    "L12|least_active": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.2469920730218291,
+          "bootstrap_mean_ci95_low": 1.180321674561128,
+          "count": 3,
+          "max": 1.2469920730218291,
+          "mean": 1.2039278220230092,
+          "median": 1.1844697184860706,
+          "min": 1.180321674561128,
+          "stddev": 0.03735236073754686
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.7235461195232347,
+          "bootstrap_mean_ci95_low": 1.278225683956407,
+          "count": 3,
+          "max": 1.7235461195232347,
+          "mean": 1.4282155206116538,
+          "median": 1.2828747583553195,
+          "min": 1.278225683956407,
+          "stddev": 0.2557743643590899
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.8446612990228457,
+          "bootstrap_mean_ci95_low": 1.2877761502051723,
+          "count": 3,
+          "max": 1.8446612990228457,
+          "mean": 1.4736175388796253,
+          "median": 1.288415167410858,
+          "min": 1.2877761502051723,
+          "stddev": 0.32133348104681225
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 7.25,
+          "bootstrap_mean_ci95_low": 4.25,
+          "count": 3,
+          "max": 7.25,
+          "mean": 6.125,
+          "median": 6.875,
+          "min": 4.25,
+          "stddev": 1.6345871038277526
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 1.7694499999999998e-05,
+          "bootstrap_mean_ci95_low": 1.45805e-05,
+          "count": 3,
+          "max": 1.7694499999999998e-05,
+          "mean": 1.6406166666666665e-05,
+          "median": 1.6943499999999998e-05,
+          "min": 1.45805e-05,
+          "stddev": 1.6250521017288427e-06
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 2.4036e-05,
+          "bootstrap_mean_ci95_low": 1.863425e-05,
+          "count": 3,
+          "max": 2.4036e-05,
+          "mean": 2.2041916666666667e-05,
+          "median": 2.34555e-05,
+          "min": 1.863425e-05,
+          "stddev": 2.9653649262499447e-06
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 3.505359999999989e-05,
+          "bootstrap_mean_ci95_low": 2.8617499999999948e-05,
+          "count": 3,
+          "max": 3.505359999999989e-05,
+          "mean": 3.2238749999999834e-05,
+          "median": 3.304514999999967e-05,
+          "min": 2.8617499999999948e-05,
+          "stddev": 3.2929555907269107e-06
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.6041666666666666,
+          "bootstrap_mean_ci95_low": 0.3541666666666667,
+          "count": 3,
+          "max": 0.6041666666666666,
+          "mean": 0.5104166666666666,
+          "median": 0.5729166666666666,
+          "min": 0.3541666666666667,
+          "stddev": 0.136215591985646
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.03554564685140166,
+          "bootstrap_mean_ci95_low": 0.03385965700351423,
+          "count": 3,
+          "max": 0.03554564685140166,
+          "mean": 0.0344945327854485,
+          "median": 0.0340782945014296,
+          "min": 0.03385965700351423,
+          "stddev": 0.000916832140365461
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.05266115416382109,
+          "bootstrap_mean_ci95_low": 0.038051606065803954,
+          "count": 3,
+          "max": 0.05266115416382109,
+          "mean": 0.04292525261044702,
+          "median": 0.038062997601716025,
+          "min": 0.038051606065803954,
+          "stddev": 0.008431539997800894
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.055566319590434426,
+          "bootstrap_mean_ci95_low": 0.038426426146179436,
+          "count": 3,
+          "max": 0.055566319590434426,
+          "mean": 0.044165046452995266,
+          "median": 0.038502393622371935,
+          "min": 0.038426426146179436,
+          "stddev": 0.009873865232533236
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.11891552596352994,
+          "bootstrap_mean_ci95_low": 0.11546738049946725,
+          "count": 3,
+          "max": 0.11891552596352994,
+          "mean": 0.11704395144867401,
+          "median": 0.11674894788302481,
+          "min": 0.11546738049946725,
+          "stddev": 0.0017428990542034642
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.22376259113661945,
+          "bootstrap_mean_ci95_low": 0.19426905852742493,
+          "count": 3,
+          "max": 0.22376259113661945,
+          "mean": 0.20523044109965363,
+          "median": 0.19765967363491654,
+          "min": 0.19426905852742493,
+          "stddev": 0.01613860298930011
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.2907502193003893,
+          "bootstrap_mean_ci95_low": 0.1996545475674793,
+          "count": 3,
+          "max": 0.2907502193003893,
+          "mean": 0.23039035500648122,
+          "median": 0.20076629815157504,
+          "min": 0.1996545475674793,
+          "stddev": 0.052276131365323504
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    },
+    "L12|load_and_prefix": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.1971959182992578,
+          "bootstrap_mean_ci95_low": 1.1740692793391645,
+          "count": 3,
+          "max": 1.1971959182992578,
+          "mean": 1.1843909893650562,
+          "median": 1.1819077704567462,
+          "min": 1.1740692793391645,
+          "stddev": 0.011761595959204127
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.3986220658989623,
+          "bootstrap_mean_ci95_low": 1.2625307576963678,
+          "count": 3,
+          "max": 1.3986220658989623,
+          "mean": 1.3155391583762441,
+          "median": 1.2854646515334025,
+          "min": 1.2625307576963678,
+          "stddev": 0.0728599204875595
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.4533768016612156,
+          "bootstrap_mean_ci95_low": 1.2783701462903991,
+          "count": 3,
+          "max": 1.4533768016612156,
+          "mean": 1.3913383229713263,
+          "median": 1.4422680209623644,
+          "min": 1.2783701462903991,
+          "stddev": 0.0979908565077053
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 8.125,
+          "bootstrap_mean_ci95_low": 6.125,
+          "count": 3,
+          "max": 8.125,
+          "mean": 7.25,
+          "median": 7.5,
+          "min": 6.125,
+          "stddev": 1.0231690964840563
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 0.0032346665,
+          "bootstrap_mean_ci95_low": 0.003123568,
+          "count": 3,
+          "max": 0.0032346665,
+          "mean": 0.0031677928333333333,
+          "median": 0.003145144,
+          "min": 0.003123568,
+          "stddev": 5.891049494006414e-05
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 0.0062737422499999996,
+          "bootstrap_mean_ci95_low": 0.00537829325,
+          "count": 3,
+          "max": 0.0062737422499999996,
+          "mean": 0.0057955772499999995,
+          "median": 0.00573469625,
+          "min": 0.00537829325,
+          "stddev": 0.0004508182560866405
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 0.012272737049999998,
+          "bootstrap_mean_ci95_low": 0.00861673224999998,
+          "count": 3,
+          "max": 0.012272737049999998,
+          "mean": 0.009952271516666656,
+          "median": 0.008967345249999991,
+          "min": 0.00861673224999998,
+          "stddev": 0.002017214065854996
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.6770833333333334,
+          "bootstrap_mean_ci95_low": 0.5104166666666666,
+          "count": 3,
+          "max": 0.6770833333333334,
+          "mean": 0.6041666666666666,
+          "median": 0.625,
+          "min": 0.5104166666666666,
+          "stddev": 0.08526409137367139
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.03451011351670229,
+          "bootstrap_mean_ci95_low": 0.03384539895060082,
+          "count": 3,
+          "max": 0.03451011351670229,
+          "mean": 0.034172399728108316,
+          "median": 0.03416168671702185,
+          "min": 0.03384539895060082,
+          "stddev": 0.00033248675169361236
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03890344208752316,
+          "bootstrap_mean_ci95_low": 0.03718835157116935,
+          "count": 3,
+          "max": 0.03890344208752316,
+          "mean": 0.037828335274381425,
+          "median": 0.03739321216445176,
+          "min": 0.03718835157116935,
+          "stddev": 0.0009366872265691682
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.04204826600729457,
+          "bootstrap_mean_ci95_low": 0.037894199096838076,
+          "count": 3,
+          "max": 0.04204826600729457,
+          "mean": 0.03942188447396401,
+          "median": 0.03832318831775938,
+          "min": 0.037894199096838076,
+          "stddev": 0.0022846045405893562
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.12000756640918553,
+          "bootstrap_mean_ci95_low": 0.1163852890022099,
+          "count": 3,
+          "max": 0.12000756640918553,
+          "mean": 0.11819508369080722,
+          "median": 0.11819239566102624,
+          "min": 0.1163852890022099,
+          "stddev": 0.0018111401995427067
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.21629834198392928,
+          "bootstrap_mean_ci95_low": 0.19429390388540924,
+          "count": 3,
+          "max": 0.21629834198392928,
+          "mean": 0.20253957559665045,
+          "median": 0.1970264809206128,
+          "min": 0.19429390388540924,
+          "stddev": 0.011993518403209122
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.42430144359823313,
+          "bootstrap_mean_ci95_low": 0.19846609262749554,
+          "count": 3,
+          "max": 0.42430144359823313,
+          "mean": 0.32191258917252225,
+          "median": 0.342970231291838,
+          "min": 0.19846609262749554,
+          "stddev": 0.11438080982288044
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    },
+    "L12|prefix_affinity": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 12.0,
+          "bootstrap_mean_ci95_low": 12.0,
+          "count": 3,
+          "max": 12.0,
+          "mean": 12.0,
+          "median": 12.0,
+          "min": 12.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.1844852699432522,
+          "bootstrap_mean_ci95_low": 1.1734724019188434,
+          "count": 3,
+          "max": 1.1844852699432522,
+          "mean": 1.1779124731353174,
+          "median": 1.1757797475438565,
+          "min": 1.1734724019188434,
+          "stddev": 0.0058079432131448745
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 1.3820769368903711,
+          "bootstrap_mean_ci95_low": 1.2669146249536425,
+          "count": 3,
+          "max": 1.3820769368903711,
+          "mean": 1.3118928689121578,
+          "median": 1.28668704489246,
+          "min": 1.2669146249536425,
+          "stddev": 0.06157994556701946
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 1.4618598078843206,
+          "bootstrap_mean_ci95_low": 1.283322551427409,
+          "count": 3,
+          "max": 1.4618598078843206,
+          "mean": 1.3667808539777373,
+          "median": 1.3551602026214824,
+          "min": 1.283322551427409,
+          "stddev": 0.08983411177970194
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 7.875,
+          "bootstrap_mean_ci95_low": 7.125,
+          "count": 3,
+          "max": 7.875,
+          "mean": 7.375,
+          "median": 7.125,
+          "min": 7.125,
+          "stddev": 0.4330127018922193
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 0.003144391,
+          "bootstrap_mean_ci95_low": 0.0030873705,
+          "count": 3,
+          "max": 0.003144391,
+          "mean": 0.0031241946666666666,
+          "median": 0.0031408225,
+          "min": 0.0030873705,
+          "stddev": 3.19405382873133e-05
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 0.00661294975,
+          "bootstrap_mean_ci95_low": 0.005469423250000001,
+          "count": 3,
+          "max": 0.00661294975,
+          "mean": 0.006116201916666667,
+          "median": 0.0062662327500000005,
+          "min": 0.005469423250000001,
+          "stddev": 0.0005863404746933159
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 0.013229992249999975,
+          "bootstrap_mean_ci95_low": 0.008203677249999961,
+          "count": 3,
+          "max": 0.013229992249999975,
+          "mean": 0.010619095949999977,
+          "median": 0.010423618349999993,
+          "min": 0.008203677249999961,
+          "stddev": 0.00251885276244615
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.65625,
+          "bootstrap_mean_ci95_low": 0.59375,
+          "count": 3,
+          "max": 0.65625,
+          "mean": 0.6145833333333334,
+          "median": 0.59375,
+          "min": 0.59375,
+          "stddev": 0.03608439182435161
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.034047239122071096,
+          "bootstrap_mean_ci95_low": 0.03335877459105705,
+          "count": 3,
+          "max": 0.034047239122071096,
+          "mean": 0.0337643078227918,
+          "median": 0.03388690975524725,
+          "min": 0.03335877459105705,
+          "stddev": 0.00036023503160777665
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.03850605479261327,
+          "bootstrap_mean_ci95_low": 0.037269835104985584,
+          "count": 3,
+          "max": 0.03850605479261327,
+          "mean": 0.0379099875490772,
+          "median": 0.03795407274963274,
+          "min": 0.037269835104985584,
+          "stddev": 0.0006192878229874953
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.0418662862799641,
+          "bootstrap_mean_ci95_low": 0.038100239432476944,
+          "count": 3,
+          "max": 0.0418662862799641,
+          "mean": 0.039954276755452156,
+          "median": 0.03989630455391542,
+          "min": 0.038100239432476944,
+          "stddev": 0.0018836925960676954
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.12512123840861022,
+          "bootstrap_mean_ci95_low": 0.11831450765021145,
+          "count": 3,
+          "max": 0.12512123840861022,
+          "mean": 0.12139057631914814,
+          "median": 0.12073598289862275,
+          "min": 0.11831450765021145,
+          "stddev": 0.0034502558331201074
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.2009502953151241,
+          "bootstrap_mean_ci95_low": 0.19593631592579186,
+          "count": 3,
+          "max": 0.2009502953151241,
+          "mean": 0.19840746578605226,
+          "median": 0.1983357861172408,
+          "min": 0.19593631592579186,
+          "stddev": 0.002507758124371807
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.3076615834375843,
+          "bootstrap_mean_ci95_low": 0.20063876006752251,
+          "count": 3,
+          "max": 0.3076615834375843,
+          "mean": 0.237423833211263,
+          "median": 0.2039711561286822,
+          "min": 0.20063876006752251,
+          "stddev": 0.06085049205650216
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    },
+    "L20|least_active": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.80818731803447,
+          "bootstrap_mean_ci95_low": 1.7098710460122675,
+          "count": 3,
+          "max": 1.80818731803447,
+          "mean": 1.7627953027840704,
+          "median": 1.7703275443054736,
+          "min": 1.7098710460122675,
+          "stddev": 0.04958904448402386
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 2.208296799194068,
+          "bootstrap_mean_ci95_low": 1.947377461171709,
+          "count": 3,
+          "max": 2.208296799194068,
+          "mean": 2.0347147731808946,
+          "median": 1.948470059176907,
+          "min": 1.947377461171709,
+          "stddev": 0.1503274368128744
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 2.2841024054586887,
+          "bootstrap_mean_ci95_low": 1.9595504665188492,
+          "count": 3,
+          "max": 2.2841024054586887,
+          "mean": 2.081314925608846,
+          "median": 2.000291904849,
+          "min": 1.9595504665188492,
+          "stddev": 0.1767965997613929
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 0.875,
+          "bootstrap_mean_ci95_low": 0.625,
+          "count": 3,
+          "max": 0.875,
+          "mean": 0.75,
+          "median": 0.75,
+          "min": 0.625,
+          "stddev": 0.125
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 1.6608500000000002e-05,
+          "bootstrap_mean_ci95_low": 1.44895e-05,
+          "count": 3,
+          "max": 1.6608500000000002e-05,
+          "mean": 1.5262e-05,
+          "median": 1.4688e-05,
+          "min": 1.44895e-05,
+          "stddev": 1.1703192940390249e-06
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 2.20635e-05,
+          "bootstrap_mean_ci95_low": 1.9779300000000002e-05,
+          "count": 3,
+          "max": 2.20635e-05,
+          "mean": 2.0980300000000003e-05,
+          "median": 2.1098100000000004e-05,
+          "min": 1.9779300000000002e-05,
+          "stddev": 1.1466473041000871e-06
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 3.7444129999999964e-05,
+          "bootstrap_mean_ci95_low": 2.3803729999999996e-05,
+          "count": 3,
+          "max": 3.7444129999999964e-05,
+          "mean": 3.0485893333333316e-05,
+          "median": 3.020981999999999e-05,
+          "min": 2.3803729999999996e-05,
+          "stddev": 6.824389379573319e-06
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.04375,
+          "bootstrap_mean_ci95_low": 0.03125,
+          "count": 3,
+          "max": 0.04375,
+          "mean": 0.0375,
+          "median": 0.0375,
+          "min": 0.03125,
+          "stddev": 0.006249999999999999
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.052211928616968856,
+          "bootstrap_mean_ci95_low": 0.04941525286243808,
+          "count": 3,
+          "max": 0.052211928616968856,
+          "mean": 0.05116415695006889,
+          "median": 0.05186528937079973,
+          "min": 0.04941525286243808,
+          "stddev": 0.001524479853112199
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.06516848486217282,
+          "bootstrap_mean_ci95_low": 0.05676689493439851,
+          "count": 3,
+          "max": 0.06516848486217282,
+          "mean": 0.05996888048260884,
+          "median": 0.05797126165125519,
+          "min": 0.05676689493439851,
+          "stddev": 0.0045430759486446756
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.06912104057103036,
+          "bootstrap_mean_ci95_low": 0.05817002742055563,
+          "count": 3,
+          "max": 0.06912104057103036,
+          "mean": 0.06227686769674502,
+          "median": 0.05953953509864908,
+          "min": 0.05817002742055563,
+          "stddev": 0.005966650196711435
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.16152765764854848,
+          "bootstrap_mean_ci95_low": 0.15519856568425894,
+          "count": 3,
+          "max": 0.16152765764854848,
+          "mean": 0.15819144543881217,
+          "median": 0.1578481129836291,
+          "min": 0.15519856568425894,
+          "stddev": 0.003178483782276567
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.3626021014060834,
+          "bootstrap_mean_ci95_low": 0.23499726210720842,
+          "count": 3,
+          "max": 0.3626021014060834,
+          "mean": 0.28167567914351854,
+          "median": 0.24742767391726378,
+          "min": 0.23499726210720842,
+          "stddev": 0.0703593856539844
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.4684401494218037,
+          "bootstrap_mean_ci95_low": 0.38806396122090503,
+          "count": 3,
+          "max": 0.4684401494218037,
+          "mean": 0.42166065750643605,
+          "median": 0.4084778618765994,
+          "min": 0.38806396122090503,
+          "stddev": 0.041778253708001006
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    },
+    "L20|load_and_prefix": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.7711020815186203,
+          "bootstrap_mean_ci95_low": 1.7040616944432259,
+          "count": 3,
+          "max": 1.7711020815186203,
+          "mean": 1.7414963352493942,
+          "median": 1.7493252297863364,
+          "min": 1.7040616944432259,
+          "stddev": 0.03419900681390616
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 2.115852497937158,
+          "bootstrap_mean_ci95_low": 1.8629019767744466,
+          "count": 3,
+          "max": 2.115852497937158,
+          "mean": 1.972036575851962,
+          "median": 1.9373552528442815,
+          "min": 1.8629019767744466,
+          "stddev": 0.12999264272755645
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 2.176704823113978,
+          "bootstrap_mean_ci95_low": 1.9457832394260912,
+          "count": 3,
+          "max": 2.176704823113978,
+          "mean": 2.0287681461203224,
+          "median": 1.9638163758208975,
+          "min": 1.9457832394260912,
+          "stddev": 0.12843381097671408
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 1.0,
+          "bootstrap_mean_ci95_low": 0.25,
+          "count": 3,
+          "max": 1.0,
+          "mean": 0.7083333333333334,
+          "median": 0.875,
+          "min": 0.25,
+          "stddev": 0.4018187817080398
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 0.0031036575,
+          "bootstrap_mean_ci95_low": 0.002848009,
+          "count": 3,
+          "max": 0.0031036575,
+          "mean": 0.0029865616666666667,
+          "median": 0.0030080185,
+          "min": 0.002848009,
+          "stddev": 0.00012916785846557702
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 0.0121275719,
+          "bootstrap_mean_ci95_low": 0.009988357250000012,
+          "count": 3,
+          "max": 0.0121275719,
+          "mean": 0.010991973933333338,
+          "median": 0.010859992650000004,
+          "min": 0.009988357250000012,
+          "stddev": 0.0010756970410186963
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 0.016495429279999994,
+          "bootstrap_mean_ci95_low": 0.01447036,
+          "count": 3,
+          "max": 0.016495429279999994,
+          "mean": 0.01571239767333333,
+          "median": 0.016171403739999993,
+          "min": 0.01447036,
+          "stddev": 0.001087768966337763
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.05,
+          "bootstrap_mean_ci95_low": 0.0125,
+          "count": 3,
+          "max": 0.05,
+          "mean": 0.035416666666666666,
+          "median": 0.04375,
+          "min": 0.0125,
+          "stddev": 0.02009093908540199
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.05089499724037465,
+          "bootstrap_mean_ci95_low": 0.04955920649902715,
+          "count": 3,
+          "max": 0.05089499724037465,
+          "mean": 0.05025872320277236,
+          "median": 0.05032196586891528,
+          "min": 0.04955920649902715,
+          "stddev": 0.0006701372637624886
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.06019769444941514,
+          "bootstrap_mean_ci95_low": 0.05495882600080222,
+          "count": 3,
+          "max": 0.06019769444941514,
+          "mean": 0.05731235948135897,
+          "median": 0.05678055799385953,
+          "min": 0.05495882600080222,
+          "stddev": 0.002659613744897544
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.06483374037990167,
+          "bootstrap_mean_ci95_low": 0.05706684731142295,
+          "count": 3,
+          "max": 0.06483374037990167,
+          "mean": 0.06002498193694058,
+          "median": 0.05817435811949713,
+          "min": 0.05706684731142295,
+          "stddev": 0.004201162145116804
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.19261796795763075,
+          "bootstrap_mean_ci95_low": 0.15979070588946342,
+          "count": 3,
+          "max": 0.19261796795763075,
+          "mean": 0.17277465124304095,
+          "median": 0.1659152798820287,
+          "min": 0.15979070588946342,
+          "stddev": 0.017455529648917584
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.31742652230896107,
+          "bootstrap_mean_ci95_low": 0.2409122044919059,
+          "count": 3,
+          "max": 0.31742652230896107,
+          "mean": 0.2668683999994151,
+          "median": 0.24226647319737826,
+          "min": 0.2409122044919059,
+          "stddev": 0.04378985395650361
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.46474408835638303,
+          "bootstrap_mean_ci95_low": 0.25052561472170054,
+          "count": 3,
+          "max": 0.46474408835638303,
+          "mean": 0.3339339912682771,
+          "median": 0.28653227072674775,
+          "min": 0.25052561472170054,
+          "stddev": 0.1147064991372164
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    },
+    "L20|prefix_affinity": {
+      "event_errors": 0,
+      "false_prefix_matches": 0,
+      "metrics": {
+        "completed_rps": {
+          "bootstrap_mean_ci95_high": 20.0,
+          "bootstrap_mean_ci95_low": 20.0,
+          "count": 3,
+          "max": 20.0,
+          "mean": 20.0,
+          "median": 20.0,
+          "min": 20.0,
+          "stddev": 0.0
+        },
+        "e2e_p50": {
+          "bootstrap_mean_ci95_high": 1.7772176288999617,
+          "bootstrap_mean_ci95_low": 1.6267672416288406,
+          "count": 3,
+          "max": 1.7772176288999617,
+          "mean": 1.7057222274597734,
+          "median": 1.713181811850518,
+          "min": 1.6267672416288406,
+          "stddev": 0.07550207816325033
+        },
+        "e2e_p95": {
+          "bootstrap_mean_ci95_high": 2.258296977542341,
+          "bootstrap_mean_ci95_low": 1.8535822772188113,
+          "count": 3,
+          "max": 2.258296977542341,
+          "mean": 2.0077420231032495,
+          "median": 1.9113468145485968,
+          "min": 1.8535822772188113,
+          "stddev": 0.2189007179949677
+        },
+        "e2e_p99": {
+          "bootstrap_mean_ci95_high": 2.594765962935053,
+          "bootstrap_mean_ci95_low": 1.9432049452140927,
+          "count": 3,
+          "max": 2.594765962935053,
+          "mean": 2.16696453268795,
+          "median": 1.9629226899147034,
+          "min": 1.9432049452140927,
+          "stddev": 0.37061805832301253
+        },
+        "goodput_rps": {
+          "bootstrap_mean_ci95_high": 1.25,
+          "bootstrap_mean_ci95_low": 0.625,
+          "count": 3,
+          "max": 1.25,
+          "mean": 0.875,
+          "median": 0.75,
+          "min": 0.625,
+          "stddev": 0.33071891388307384
+        },
+        "router_p50": {
+          "bootstrap_mean_ci95_high": 0.0030872469999999996,
+          "bootstrap_mean_ci95_low": 0.0030010145,
+          "count": 3,
+          "max": 0.0030872469999999996,
+          "mean": 0.0030424891666666664,
+          "median": 0.003039206,
+          "min": 0.0030010145,
+          "stddev": 4.320989934706301e-05
+        },
+        "router_p95": {
+          "bootstrap_mean_ci95_high": 0.012851242850000012,
+          "bootstrap_mean_ci95_low": 0.0082554777,
+          "count": 3,
+          "max": 0.012851242850000012,
+          "mean": 0.011294524616666673,
+          "median": 0.012776853300000007,
+          "min": 0.0082554777,
+          "stddev": 0.002632154644500055
+        },
+        "router_p99": {
+          "bootstrap_mean_ci95_high": 0.03733140649999993,
+          "bootstrap_mean_ci95_low": 0.02028122333999999,
+          "count": 3,
+          "max": 0.03733140649999993,
+          "mean": 0.027074724603333274,
+          "median": 0.023611543969999906,
+          "min": 0.02028122333999999,
+          "stddev": 0.00903727843555281
+        },
+        "slo_attainment": {
+          "bootstrap_mean_ci95_high": 0.0625,
+          "bootstrap_mean_ci95_low": 0.03125,
+          "count": 3,
+          "max": 0.0625,
+          "mean": 0.04375,
+          "median": 0.0375,
+          "min": 0.03125,
+          "stddev": 0.016535945694153693
+        },
+        "tpot_p50": {
+          "bootstrap_mean_ci95_high": 0.05074893686950448,
+          "bootstrap_mean_ci95_low": 0.04721045283780944,
+          "count": 3,
+          "max": 0.05074893686950448,
+          "mean": 0.048990033479327316,
+          "median": 0.04901071073066804,
+          "min": 0.04721045283780944,
+          "stddev": 0.0017693326346909578
+        },
+        "tpot_p95": {
+          "bootstrap_mean_ci95_high": 0.06637490806845768,
+          "bootstrap_mean_ci95_low": 0.05486506858630286,
+          "count": 3,
+          "max": 0.06637490806845768,
+          "mean": 0.05898418873248081,
+          "median": 0.0557125895426819,
+          "min": 0.05486506858630286,
+          "stddev": 0.006414563287571661
+        },
+        "tpot_p99": {
+          "bootstrap_mean_ci95_high": 0.06895369903199494,
+          "bootstrap_mean_ci95_low": 0.055715282492850335,
+          "count": 3,
+          "max": 0.06895369903199494,
+          "mean": 0.06087387161504637,
+          "median": 0.05795263332029384,
+          "min": 0.055715282492850335,
+          "stddev": 0.007086193830048743
+        },
+        "ttft_p50": {
+          "bootstrap_mean_ci95_high": 0.19762754905968904,
+          "bootstrap_mean_ci95_low": 0.16275837738066912,
+          "count": 3,
+          "max": 0.19762754905968904,
+          "mean": 0.1848142456728965,
+          "median": 0.19405681057833135,
+          "min": 0.16275837738066912,
+          "stddev": 0.019184200215766705
+        },
+        "ttft_p95": {
+          "bootstrap_mean_ci95_high": 0.34010945446789265,
+          "bootstrap_mean_ci95_low": 0.24942728294990957,
+          "count": 3,
+          "max": 0.34010945446789265,
+          "mean": 0.2918649809590231,
+          "median": 0.286058205459267,
+          "min": 0.24942728294990957,
+          "stddev": 0.04561910826706996
+        },
+        "ttft_p99": {
+          "bootstrap_mean_ci95_high": 0.4829056895105167,
+          "bootstrap_mean_ci95_low": 0.2833798352628946,
+          "count": 3,
+          "max": 0.4829056895105167,
+          "mean": 0.3700611198786646,
+          "median": 0.34389783486258235,
+          "min": 0.2833798352628946,
+          "stddev": 0.10230361548076097
+        }
+      },
+      "repeat_count": 3,
+      "repeats": [
+        1,
+        2,
+        3
+      ],
+      "stale_fallbacks": 0
+    }
+  },
+  "default_policy": "least_active",
+  "gates": {
+    "load_and_prefix": {
+      "failures": [
+        "L12:router_p95_budget",
+        "L20:router_p95_budget"
+      ],
+      "status": "FAIL",
+      "warnings": []
+    },
+    "prefix_affinity": {
+      "failures": [
+        "L12:router_p95_budget",
+        "L20:router_p95_budget",
+        "L20:ttft_p95_regression"
+      ],
+      "status": "FAIL",
+      "warnings": []
+    }
+  },
+  "measurement_duration_seconds": 8.0,
+  "path_orders": {
+    "L12|R1": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity"
+    ],
+    "L12|R2": [
+      "prefix_affinity",
+      "load_and_prefix",
+      "least_active"
+    ],
+    "L12|R3": [
+      "load_and_prefix",
+      "prefix_affinity",
+      "least_active"
+    ],
+    "L20|R1": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity"
+    ],
+    "L20|R2": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity"
+    ],
+    "L20|R3": [
+      "least_active",
+      "load_and_prefix",
+      "prefix_affinity"
+    ]
+  },
+  "run_id": "4co-g1-noshared-20260718T031611Z",
+  "schema_version": "servelab-kv-routing-g1-summary-v1",
+  "total_runs": 18,
+  "valid_runs": 18
+}

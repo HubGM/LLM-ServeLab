@@ -32,6 +32,12 @@ class EventHealthSnapshot:
     last_receive_timestamp: float | None
     last_receive_monotonic: float | None
     last_block_stored_receive_monotonic: float | None
+    last_snapshot_publish_monotonic: float | None
+    last_request_completion_monotonic: float | None
+    last_visibility_publisher_timestamp: float | None
+    last_visibility_receive_monotonic: float | None
+    last_visibility_snapshot_publish_monotonic: float | None
+    last_visibility_request_completion_monotonic: float | None
     sequence_gap_count: int
     duplicate_count: int
     out_of_order_count: int
@@ -68,6 +74,12 @@ class EventHealthTracker:
         self.last_receive_timestamp: float | None = None
         self.last_receive_monotonic: float | None = None
         self.last_block_stored_receive_monotonic: float | None = None
+        self.last_snapshot_publish_monotonic: float | None = None
+        self.last_request_completion_monotonic: float | None = None
+        self.last_visibility_publisher_timestamp: float | None = None
+        self.last_visibility_receive_monotonic: float | None = None
+        self.last_visibility_snapshot_publish_monotonic: float | None = None
+        self.last_visibility_request_completion_monotonic: float | None = None
         self.sequence_gap_count = 0
         self.duplicate_count = 0
         self.out_of_order_count = 0
@@ -153,10 +165,28 @@ class EventHealthTracker:
             else receive_monotonic
         )
         self.last_block_stored_receive_monotonic = received
+
+    def observe_snapshot_published(
+        self,
+        *,
+        publish_monotonic: float | None = None,
+        correlate_completion: bool = False,
+    ) -> None:
+        published = (
+            time.monotonic()
+            if publish_monotonic is None
+            else publish_monotonic
+        )
+        self.last_snapshot_publish_monotonic = published
+        if not correlate_completion:
+            return
         while self._pending_completions:
             completed = self._pending_completions.popleft()
-            if completed <= received:
-                self._visibility_delays.append(received - completed)
+            if completed <= published:
+                self._record_visibility(
+                    request_completion=completed,
+                    snapshot_publish=published,
+                )
                 break
 
     def record_request_completion(
@@ -167,12 +197,18 @@ class EventHealthTracker:
     ) -> None:
         if request_completed_monotonic < request_started_monotonic:
             raise ValueError("request completion must not precede request start")
-        stored = self.last_block_stored_receive_monotonic
+        self.last_request_completion_monotonic = request_completed_monotonic
+        published = self.last_snapshot_publish_monotonic
         if (
-            stored is not None
-            and request_started_monotonic <= stored <= request_completed_monotonic
+            published is not None
+            and request_started_monotonic
+            <= published
+            <= request_completed_monotonic
         ):
-            self._visibility_delays.append(0.0)
+            self._record_visibility(
+                request_completion=request_completed_monotonic,
+                snapshot_publish=published,
+            )
             return
         self._pending_completions.append(request_completed_monotonic)
 
@@ -243,6 +279,24 @@ class EventHealthTracker:
             last_block_stored_receive_monotonic=(
                 self.last_block_stored_receive_monotonic
             ),
+            last_snapshot_publish_monotonic=(
+                self.last_snapshot_publish_monotonic
+            ),
+            last_request_completion_monotonic=(
+                self.last_request_completion_monotonic
+            ),
+            last_visibility_publisher_timestamp=(
+                self.last_visibility_publisher_timestamp
+            ),
+            last_visibility_receive_monotonic=(
+                self.last_visibility_receive_monotonic
+            ),
+            last_visibility_snapshot_publish_monotonic=(
+                self.last_visibility_snapshot_publish_monotonic
+            ),
+            last_visibility_request_completion_monotonic=(
+                self.last_visibility_request_completion_monotonic
+            ),
             sequence_gap_count=self.sequence_gap_count,
             duplicate_count=self.duplicate_count,
             out_of_order_count=self.out_of_order_count,
@@ -271,10 +325,34 @@ class EventHealthTracker:
         self.last_receive_timestamp = None
         self.last_receive_monotonic = None
         self.last_block_stored_receive_monotonic = None
+        self.last_snapshot_publish_monotonic = None
+        self.last_request_completion_monotonic = None
+        self.last_visibility_publisher_timestamp = None
+        self.last_visibility_receive_monotonic = None
+        self.last_visibility_snapshot_publish_monotonic = None
+        self.last_visibility_request_completion_monotonic = None
         self.event_lag_seconds = None
         self.unresolved_sequence_gap = False
         self._pending_completions.clear()
         self.state = EventHealthState.STARTING
+
+    def _record_visibility(
+        self,
+        *,
+        request_completion: float,
+        snapshot_publish: float,
+    ) -> None:
+        self._visibility_delays.append(
+            max(0.0, snapshot_publish - request_completion)
+        )
+        self.last_visibility_publisher_timestamp = (
+            self.last_publisher_timestamp
+        )
+        self.last_visibility_receive_monotonic = (
+            self.last_block_stored_receive_monotonic
+        )
+        self.last_visibility_snapshot_publish_monotonic = snapshot_publish
+        self.last_visibility_request_completion_monotonic = request_completion
 
 
 def _percentile(values: tuple[float, ...], quantile: float) -> float | None:

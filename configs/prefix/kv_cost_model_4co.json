@@ -1,0 +1,46 @@
+{
+  "calibration_timestamp": "2026-07-18T03:15:57.518089+00:00",
+  "confidence": "HIGH",
+  "fit": {
+    "intercept_ms": 32.08708379227552,
+    "intercept_seconds": 0.03208708379227552,
+    "mae_ms": 8.27857646314979,
+    "mae_seconds": 0.00827857646314979,
+    "ms_per_uncached_token": 0.14306262280530505,
+    "p90_absolute_error_ms": 13.03090527007192,
+    "p90_absolute_error_seconds": 0.013030905270071919,
+    "r_squared": 0.935949662408232,
+    "seconds_per_uncached_token": 0.00014306262280530506
+  },
+  "image_id": "sha256:6e0b9f24bcf75cbe3ea72f22340eb9e85838220f3453a9044f419120e5ce79c6",
+  "model_fingerprint": "182eda9649c37cb6bc9186898e6f87c8c7666ecdf1d3910536e943b1cbb2fe6f",
+  "model_version": "qwen3-8b-sglang-4co-linear-v1",
+  "out_of_range_behavior": "add_fit_mae_penalty_and_lower_confidence",
+  "residual_mean_seconds_by_cache_state": {
+    "cold": -0.0019281849177201218,
+    "fully_cached_prefix": 0.006174343904304814,
+    "partially_cached_prefix": -0.004246158986584673
+  },
+  "runtime_block_size": 16,
+  "schema_version": "servelab-kv-cost-model-v1",
+  "sglang_version": "0.5.6.post2",
+  "tokenizer_fingerprint": "460390e75cca34d6f994085db48b93ddac8ff96009d439190ab409e2a151e9a5",
+  "train_sample_count": 162,
+  "training_range": {
+    "prompt_tokens_max": 2054,
+    "prompt_tokens_min": 64,
+    "uncached_tokens_max": 2054,
+    "uncached_tokens_min": 1
+  },
+  "units": {
+    "reported_human_time": "milliseconds",
+    "time": "seconds",
+    "tokens": "tokens"
+  },
+  "valid_input_range": {
+    "uncached_tokens": [
+      1,
+      2054
+    ]
+  }
+}

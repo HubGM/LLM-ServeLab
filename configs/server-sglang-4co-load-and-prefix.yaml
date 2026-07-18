@@ -26,8 +26,8 @@ prefix:
   tokenizer_cache_capacity: 512
   tokenizer_cache_ttl_seconds: 60
   directory_cleanup_interval_seconds: 1
-  diagnostic_sample_rate: 1
+  diagnostic_sample_rate: 0.1
   diagnostic_queue_capacity: 4096
   diagnostic_output_path: benchmark/results/kv_router_4co_profile.jsonl
-  cost_model_path: benchmark/examples/kv_cost_model_4co.json
+  cost_model_path: configs/prefix/kv_cost_model_4co.json
   canary_slo_seconds: 2

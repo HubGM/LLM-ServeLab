@@ -122,6 +122,7 @@ def test_client_records_safe_routing_diagnostics() -> None:
             "X-Servelab-Worker-ID": "sglang-a",
             "X-Servelab-Routing-Policy": "round_robin",
             "X-Servelab-Routing-Reason": "healthy_round_robin",
+            "X-Servelab-Router-Decision-Us": "37.5",
             "X-Servelab-Selection-Time-Monotonic": "12.5",
             "X-Servelab-Selection-Time-Unix": "1000.25",
             "X-Servelab-Worker-Active-At-Selection": "3",
@@ -151,6 +152,7 @@ def test_client_records_safe_routing_diagnostics() -> None:
         assert record.worker_id == "sglang-a"
         assert record.routing_policy == "round_robin"
         assert record.routing_reason_code == "healthy_round_robin"
+        assert record.router_decision_us == 37.5
         assert record.selection_timestamp_monotonic == 12.5
         assert record.selection_timestamp_unix == 1000.25
         assert record.worker_active_at_selection == 3
