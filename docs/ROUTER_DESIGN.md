@@ -59,3 +59,26 @@ The active policies are available only in explicit experiment configs. The
 real event, shadow, and canary mechanics gates passed, but the repeated matrix
 showed no general stable benefit and a no-shared-prefix TTFT regression. See
 `PREFIX_ROUTER_DESIGN.md` and `PREFIX_ROUTING_EXPERIMENT.md`.
+
+## Predicted-Latency Shadow
+
+Prompt 5A adds a separate predicted-latency sidecar after the actual routing
+decision. The ordering is fixed:
+
+1. health-filter candidates;
+2. least-active selects the actual Worker;
+3. Registry acquisition increments the actual Worker's active count;
+4. the predictor reads the prepublished immutable feature directory;
+5. candidate TTFT/E2E/SLO predictions are recorded;
+6. the request still goes to the least-active Worker.
+
+The predictor has no Registry acquisition API and exceptions are swallowed at
+the shadow boundary. Only the selected Worker's completed request becomes a
+training and error label. Unselected candidates remain unlabeled predictions;
+there is no counterfactual ranking-accuracy claim.
+
+The feature is disabled in the default configuration and constrained to
+`routing_mode: shadow` by config validation. Prompt 5A's chronological offline
+quality gate failed, so the real GPU shadow matrix was not started and active
+predicted-latency routing is not permitted. See `PREDICTED_LATENCY_DESIGN.md`,
+`PREDICTOR_OFFLINE_REPLAY.md`, and `PREDICTOR_SHADOW_EXPERIMENT.md`.

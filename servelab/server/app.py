@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import resource
 import time
@@ -34,6 +35,25 @@ from servelab.prefix.tokenizer import (
     UnavailablePromptTokenizer,
 )
 from servelab.prefix.types import BlockSizeSource, DirectoryMode, ShadowDecision
+from servelab.predictor.analytical import (
+    AnalyticalLatencyPredictor,
+    AnalyticalModel,
+)
+from servelab.predictor.features import (
+    NvidiaSMISampleProvider,
+    RequestFeatureBuilder,
+    WorkerFeatureStore,
+)
+from servelab.predictor.metrics import PredictionMetrics
+from servelab.predictor.online_linear import OnlineLinearPredictor
+from servelab.predictor.persistence import PredictorModelStore
+from servelab.predictor.registry import PredictorRegistry
+from servelab.predictor.shadow import (
+    AsyncPredictionDiagnosticRecorder,
+    PredictionTicket,
+    ShadowPredictorRuntime,
+)
+from servelab.predictor.types import RequestFeatures, ShadowPrediction
 from servelab.router import Router
 from servelab.router.canary import PrefixRoutingMode
 from servelab.router.decisions import RoutingDecision
@@ -53,7 +73,12 @@ from servelab.server.schemas import (
     ChatCompletionUsage,
 )
 from servelab.server.streaming import chat_completion_chunk, sse_done, sse_json
-from servelab.utils.config import AppConfig, WorkerFleetConfig, load_config
+from servelab.utils.config import (
+    AppConfig,
+    PredictorConfig,
+    WorkerFleetConfig,
+    load_config,
+)
 from servelab.utils.logger import configure_logging
 from servelab.workers.base import BaseWorkerClient, WorkerStream
 from servelab.workers.errors import WorkerClientError
@@ -89,6 +114,9 @@ class _FleetRuntime:
     limiter: _FleetLimiter
     shadow: ShadowPrefixAnalyzer | None = None
     live_prefix: LivePrefixRoutingRuntime | None = None
+    predictor: ShadowPredictorRuntime | None = None
+    request_feature_builder: RequestFeatureBuilder | None = None
+    trusted_predictor_token_headers: bool = True
 
 
 def create_app(
@@ -116,8 +144,12 @@ def create_app(
             if fleet.live_prefix is not None:
                 await fleet.live_prefix.start()
             await fleet.monitor.start()
+            if fleet.predictor is not None:
+                await fleet.predictor.start()
         yield
         if fleet is not None:
+            if fleet.predictor is not None:
+                await fleet.predictor.stop()
             await fleet.monitor.stop()
             if fleet.live_prefix is not None:
                 await fleet.live_prefix.stop()
@@ -134,6 +166,7 @@ def create_app(
     app.state.fleet = fleet
     app.state.shadow_prefix_analyzer = fleet.shadow if fleet is not None else None
     app.state.live_prefix_runtime = fleet.live_prefix if fleet is not None else None
+    app.state.shadow_predictor_runtime = fleet.predictor if fleet is not None else None
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -192,6 +225,12 @@ def create_app(
             **status,
         }
 
+    @app.get("/_servelab/predictor/status")
+    async def predictor_status() -> dict[str, object]:
+        if fleet is None or fleet.predictor is None:
+            return {"enabled": False}
+        return fleet.predictor.status()
+
     @app.get("/v1/models")
     async def list_models() -> Response:
         if fleet is not None:
@@ -233,11 +272,26 @@ def create_app(
         payload = await _validated_chat_payload(http_request)
         request = ChatCompletionRequest(**payload)
         if fleet is not None:
+            request_features = (
+                fleet.request_feature_builder.from_headers(
+                    (
+                        http_request.headers
+                        if fleet.trusted_predictor_token_headers
+                        else {}
+                    ),
+                    payload,
+                    exact_matched_prefix_tokens=0,
+                    prefix_features_healthy=False,
+                )
+                if fleet.request_feature_builder is not None
+                else None
+            )
             return await _proxy_fleet_completion(
                 fleet=fleet,
                 metrics=gateway_metrics,
                 payload=payload,
                 request_id=_request_id(http_request),
+                request_features=request_features,
             )
         if worker is not None:
             return await _proxy_worker_completion(
@@ -303,6 +357,7 @@ def _build_runtime(
             metrics,
             fleet_clients,
             prefix_config=config.prefix,
+            predictor_config=config.predictor,
             shadow_analyzer=shadow_analyzer,
         )
     if config.backend.type != "mock":
@@ -319,6 +374,7 @@ def _build_fleet_runtime(
     supplied_clients: dict[str, BaseWorkerClient] | None,
     *,
     prefix_config: object,
+    predictor_config: PredictorConfig,
     shadow_analyzer: ShadowPrefixAnalyzer | None,
 ) -> _FleetRuntime:
     from servelab.utils.config import PrefixConfig
@@ -378,6 +434,10 @@ def _build_fleet_runtime(
     elif shadow_analyzer is not None:
         shadow_analyzer.enabled = prefix_config.shadow_enabled
 
+    predictor = _build_predictor_runtime(
+        registry,
+        predictor_config,
+    )
     return _FleetRuntime(
         registry=registry,
         router=Router(config.routing_policy),
@@ -388,6 +448,76 @@ def _build_fleet_runtime(
             config,
             prefix_config,
         ),
+        predictor=predictor,
+        request_feature_builder=(
+            RequestFeatureBuilder() if predictor is not None else None
+        ),
+        trusted_predictor_token_headers=(
+            predictor_config.trusted_token_headers
+        ),
+    )
+
+
+def _build_predictor_runtime(
+    worker_registry: WorkerRegistry,
+    config: PredictorConfig,
+) -> ShadowPredictorRuntime | None:
+    if not config.enabled:
+        return None
+    try:
+        analytical_model = AnalyticalModel.from_kv_artifact(
+            config.cost_model_path
+        )
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
+        analytical_model = None
+    analytical = AnalyticalLatencyPredictor(
+        analytical_model,
+        slo_ttft_ms=config.slo_ttft_ms,
+        slo_e2e_ms=config.slo_e2e_ms,
+        feature_stale_after_ms=config.feature_stale_after_ms,
+    )
+    online = (
+        OnlineLinearPredictor(
+            mode="residual" if config.predictor_type == "hybrid" else "direct",
+            window_size=config.online_window_size,
+            min_samples=config.online_min_samples,
+            l2_regularization=config.online_l2_regularization,
+            refit_interval_seconds=config.online_refit_interval_seconds,
+            slo_ttft_ms=config.slo_ttft_ms,
+            slo_e2e_ms=config.slo_e2e_ms,
+            feature_stale_after_ms=config.feature_stale_after_ms,
+        )
+        if config.predictor_type in {"online", "hybrid"}
+        else None
+    )
+    feature_store = WorkerFeatureStore(
+        worker_registry,
+        refresh_interval_seconds=config.feature_refresh_interval_ms / 1_000.0,
+        gpu_sample_interval_seconds=config.gpu_sample_interval_ms / 1_000.0,
+        gpu_provider=(
+            NvidiaSMISampleProvider() if config.gpu_sampling_enabled else None
+        ),
+    )
+    return ShadowPredictorRuntime(
+        registry=PredictorRegistry(
+            analytical,
+            online,
+            mode=config.predictor_type,  # type: ignore[arg-type]
+        ),
+        feature_store=feature_store,
+        analytical=analytical,
+        online=online,
+        metrics=PredictionMetrics(),
+        diagnostics=AsyncPredictionDiagnosticRecorder(
+            output_path=(
+                Path(config.diagnostic_output_path)
+                if config.diagnostic_output_path
+                else None
+            ),
+            sample_rate=config.diagnostic_sample_rate,
+            queue_capacity=config.diagnostic_queue_capacity,
+        ),
+        model_store=PredictorModelStore(config.model_path),
     )
 
 
@@ -647,6 +777,7 @@ async def _proxy_fleet_completion(
     metrics: Metrics,
     payload: dict[str, Any],
     request_id: str,
+    request_features: RequestFeatures | None = None,
 ):
     if not await fleet.limiter.try_acquire():
         raise HTTPException(status_code=429, detail="Gateway concurrency limit reached")
@@ -665,11 +796,18 @@ async def _proxy_fleet_completion(
                 payload,
                 excluded,
                 stable_session_key=_stable_session_key(payload, request_id),
+                request_features=request_features,
             )
             if selection is None:
                 metrics.inc_no_healthy_worker()
                 raise HTTPException(status_code=503, detail="No healthy workers available")
-            worker, worker_id, routing_headers, routing_policy = selection
+            (
+                worker,
+                worker_id,
+                routing_headers,
+                routing_policy,
+                prediction_ticket,
+            ) = selection
             if previous_worker_id is not None and previous_reason is not None:
                 metrics.inc_fleet_failover(previous_worker_id, worker_id, previous_reason)
                 await fleet.registry.record_failover(previous_worker_id)
@@ -693,6 +831,7 @@ async def _proxy_fleet_completion(
                             mode,
                             payload,
                             routing_policy,
+                            prediction_ticket,
                         ),
                         media_type="text/event-stream",
                         headers={
@@ -718,6 +857,19 @@ async def _proxy_fleet_completion(
                     payload,
                     worker_id=worker_id,
                     generation=state.generation,
+                )
+                _observe_prediction_completion(
+                    fleet,
+                    prediction_ticket,
+                    worker_id=worker_id,
+                    actual_ttft_ms=None,
+                    actual_e2e_ms=elapsed * 1_000.0,
+                    output_tokens=(
+                        request_features.requested_output_tokens
+                        if request_features is not None
+                        else 0
+                    ),
+                    succeeded=True,
                 )
                 metrics.observe_gateway_overhead(worker_id, mode, elapsed)
                 return JSONResponse(
@@ -760,7 +912,14 @@ async def _acquire_fleet_worker(
     excluded: set[str],
     *,
     stable_session_key: str,
-) -> tuple[BaseWorkerClient, str, dict[str, str], str] | None:
+    request_features: RequestFeatures | None = None,
+) -> tuple[
+    BaseWorkerClient,
+    str,
+    dict[str, str],
+    str,
+    PredictionTicket | None,
+] | None:
     while True:
         candidates = await fleet.registry.healthy_workers(excluded)
         if not candidates:
@@ -804,6 +963,16 @@ async def _acquire_fleet_worker(
                 state,
                 router_decision_us=router_decision_us,
             )
+            prediction_ticket = _predict_shadow_latency(
+                fleet,
+                request_features,
+                candidates,
+                actual_worker_id=state.worker_id,
+            )
+            if prediction_ticket is not None:
+                headers.update(
+                    _prediction_headers(prediction_ticket.prediction)
+                )
             if shadow_decision is not None:
                 headers.update(_shadow_headers(shadow_decision))
             if live_result is not None:
@@ -825,6 +994,7 @@ async def _acquire_fleet_worker(
                 state.worker_id,
                 headers,
                 decision.policy,
+                prediction_ticket,
             )
         excluded.add(decision.selected_worker_id)
         metrics.observe_routing_decision(
@@ -920,10 +1090,15 @@ async def _forward_fleet_stream(
     mode: str,
     payload: dict[str, Any],
     routing_policy: str,
+    prediction_ticket: PredictionTicket | None = None,
 ):
     succeeded = True
+    first_content_time: float | None = None
+    content_probe = _SSEContentProbe()
     try:
         async for chunk in upstream_stream.iter_bytes():
+            if first_content_time is None and content_probe.feed(chunk):
+                first_content_time = time.perf_counter()
             yield chunk
     except WorkerClientError as exc:
         succeeded = False
@@ -952,6 +1127,23 @@ async def _forward_fleet_stream(
                 worker_id=worker_id,
                 generation=state.generation,
             )
+        _observe_prediction_completion(
+            fleet,
+            prediction_ticket,
+            worker_id=worker_id,
+            actual_ttft_ms=(
+                (first_content_time - started) * 1_000.0
+                if first_content_time is not None
+                else None
+            ),
+            actual_e2e_ms=elapsed * 1_000.0,
+            output_tokens=(
+                prediction_ticket.prediction.request_features.requested_output_tokens
+                if prediction_ticket is not None
+                else 0
+            ),
+            succeeded=succeeded,
+        )
         await fleet.limiter.release()
         metrics.dec_gateway_inflight()
 
@@ -1012,6 +1204,114 @@ async def _observe_shadow_completion(
         )
     except Exception:
         return
+
+
+def _predict_shadow_latency(
+    fleet: _FleetRuntime,
+    request_features: RequestFeatures | None,
+    candidates: tuple[WorkerState, ...],
+    *,
+    actual_worker_id: str,
+) -> PredictionTicket | None:
+    if fleet.predictor is None or request_features is None:
+        return None
+    try:
+        return fleet.predictor.predict(
+            request_features,
+            candidates,
+            actual_worker_id=actual_worker_id,
+        )
+    except Exception:
+        return None
+
+
+def _observe_prediction_completion(
+    fleet: _FleetRuntime,
+    ticket: PredictionTicket | None,
+    *,
+    worker_id: str,
+    actual_ttft_ms: float | None,
+    actual_e2e_ms: float,
+    output_tokens: int,
+    succeeded: bool,
+) -> None:
+    if fleet.predictor is None:
+        return
+    try:
+        fleet.predictor.observe_completion(
+            ticket,
+            selected_worker_id=worker_id,
+            actual_ttft_ms=actual_ttft_ms,
+            actual_e2e_ms=actual_e2e_ms,
+            output_tokens=output_tokens,
+            succeeded=succeeded,
+        )
+    except Exception:
+        return
+
+
+def _prediction_headers(prediction: ShadowPrediction) -> dict[str, str]:
+    actual = prediction.actual_worker_prediction
+    headers = {
+        "X-Servelab-Prediction-Mode": "shadow",
+        "X-Servelab-Prediction-Predictor": actual.predictor_type,
+        "X-Servelab-Prediction-Version": actual.predictor_version,
+        "X-Servelab-Prediction-Confidence": actual.prediction_confidence,
+        "X-Servelab-Predicted-Best-Worker-ID": (
+            prediction.predicted_best_worker_id
+        ),
+        "X-Servelab-Prediction-Agreement": (
+            "true" if prediction.agreement else "false"
+        ),
+        "X-Servelab-Predicted-TTFT-Ms": f"{actual.predicted_ttft_ms:.6f}",
+        "X-Servelab-Predicted-E2E-Ms": f"{actual.predicted_e2e_ms:.6f}",
+        "X-Servelab-Predicted-SLO-Probability": (
+            f"{actual.predicted_slo_probability:.8f}"
+        ),
+        "X-Servelab-Prediction-Decision-Us": (
+            f"{prediction.decision_cost_us:.6f}"
+        ),
+        "X-Servelab-Prediction-Candidate-Count": str(
+            prediction.candidate_count
+        ),
+    }
+    if actual.fallback_reason is not None:
+        headers["X-Servelab-Prediction-Fallback"] = actual.fallback_reason
+    return headers
+
+
+class _SSEContentProbe:
+    """Find the first non-empty OpenAI delta without retaining the stream."""
+
+    def __init__(self) -> None:
+        self._buffer = bytearray()
+        self._found = False
+
+    def feed(self, chunk: bytes) -> bool:
+        if self._found:
+            return True
+        self._buffer.extend(chunk)
+        while b"\n\n" in self._buffer:
+            raw_event, _, remainder = self._buffer.partition(b"\n\n")
+            self._buffer = bytearray(remainder)
+            for line in raw_event.splitlines():
+                if not line.startswith(b"data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == b"[DONE]":
+                    continue
+                try:
+                    payload = json.loads(data)
+                    content = payload["choices"][0]["delta"].get("content")
+                except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                    continue
+                if isinstance(content, str) and content:
+                    self._found = True
+                    self._buffer.clear()
+                    return True
+        if len(self._buffer) > 65_536:
+            del self._buffer[:-8_192]
+        return False
 
 
 def _shadow_headers(decision: ShadowDecision) -> dict[str, str]:

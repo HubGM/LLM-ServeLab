@@ -20,6 +20,7 @@ from servelab.utils.config import (
     AppConfig,
     BackendConfig,
     HealthCheckConfig,
+    PredictorConfig,
     PrefixConfig,
     SchedulerConfig,
     ServerConfig,
@@ -154,12 +155,14 @@ def fleet_app(
     second: FakeWorker,
     *,
     shadow_analyzer: ShadowPrefixAnalyzer | None = None,
+    predictor_config: PredictorConfig = PredictorConfig(),
 ):
     config = AppConfig(
         server=ServerConfig(),
         scheduler=SchedulerConfig(type="fcfs", max_batch_size=1),
         backend=BackendConfig(type="worker_fleet"),
         prefix=PrefixConfig(shadow_enabled=shadow_analyzer is not None),
+        predictor=predictor_config,
         fleet=fleet_config(),
     )
     return create_app(
@@ -167,6 +170,62 @@ def fleet_app(
         fleet_clients={"sglang-a": first, "sglang-b": second},
         shadow_analyzer=shadow_analyzer,
     )
+
+
+def test_latency_predictor_headers_are_shadow_only_and_route_stays_unchanged() -> None:
+    async def scenario() -> None:
+        first = FakeWorker(
+            "sglang-a",
+            stream=FakeStream(
+                [
+                    b'data: {"choices":[{"delta":{"content":"ok"}}]}\n\n',
+                    b"data: [DONE]\n\n",
+                ]
+            ),
+        )
+        second = FakeWorker("sglang-b")
+        app = fleet_app(
+            first,
+            second,
+            predictor_config=PredictorConfig(
+                enabled=True,
+                predictor_type="analytical",
+                gpu_sampling_enabled=False,
+            ),
+        )
+        fleet = app.state.fleet
+        await healthy(fleet.registry, "sglang-a")
+        await healthy(fleet.registry, "sglang-b")
+        request_features = fleet.request_feature_builder.build(
+            input_tokens=128,
+            requested_output_tokens=32,
+            stream=True,
+            now=1.0,
+        )
+        response = await _proxy_fleet_completion(
+            fleet=fleet,
+            metrics=Metrics(),
+            payload={
+                "stream": True,
+                "model": "/models/model",
+                "messages": [],
+                "max_tokens": 32,
+            },
+            request_id="prediction-shadow",
+            request_features=request_features,
+        )
+        assert response.headers["x-servelab-worker-id"] == "sglang-a"
+        assert response.headers["x-servelab-routing-policy"] == "round_robin"
+        assert response.headers["x-servelab-prediction-mode"] == "shadow"
+        assert response.headers["x-servelab-prediction-predictor"] == "analytical"
+        assert first.calls == 1
+        assert second.calls == 0
+        assert b"[DONE]" in b"".join(
+            [chunk async for chunk in response.body_iterator]
+        )
+        assert (await fleet.registry.snapshot("sglang-a")).active_requests == 0
+
+    asyncio.run(scenario())
 
 
 def test_registry_registers_two_workers_and_round_robin_skips_unhealthy() -> None:

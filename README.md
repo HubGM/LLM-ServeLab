@@ -305,6 +305,37 @@ ignored results directory. See
 [`docs/PREFIX_ROUTER_DESIGN.md`](docs/PREFIX_ROUTER_DESIGN.md), and
 [`docs/PREFIX_ROUTING_EXPERIMENT.md`](docs/PREFIX_ROUTING_EXPERIMENT.md).
 
+## Predicted-Latency Shadow Predictor
+
+Prompt 5A adds an optional analytical plus online-linear predictor for
+selected-Worker TTFT, E2E, and SLO probability. It is disabled by default and
+cannot alter routing: the actual Worker is selected by least-active before the
+shadow prediction runs. Request features reuse trusted token counts; the
+predictor does not rerun chat templating, tokenization, or prefix hashing.
+
+Run the privacy-safe chronological replay without Docker or GPU:
+
+```bash
+conda activate llm-servelab
+cd /lfs1/users/chyan/llm-servelab
+python -m benchmark.predictor_replay
+```
+
+The aggregate output is
+`benchmark/examples/predictor_offline_summary.json`. Full historical benchmark
+records remain ignored. Prompt 5A's current offline quality gate is `FAIL`, so
+the real shadow-on/off GPU matrix was intentionally not started and Prompt 5B
+active canary is not allowed. The guarded entry point rechecks that gate and
+refuses Docker work while it remains failed:
+
+```bash
+scripts/run_predictor_shadow_5a.sh
+```
+
+See [`docs/PREDICTED_LATENCY_DESIGN.md`](docs/PREDICTED_LATENCY_DESIGN.md),
+[`docs/PREDICTOR_OFFLINE_REPLAY.md`](docs/PREDICTOR_OFFLINE_REPLAY.md), and
+[`docs/PREDICTOR_SHADOW_EXPERIMENT.md`](docs/PREDICTOR_SHADOW_EXPERIMENT.md).
+
 ## Run Tests
 
 ```bash

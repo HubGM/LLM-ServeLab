@@ -32,6 +32,8 @@ runtime/pids/*
 runtime/manifests/*
 !runtime/manifests/.gitkeep
 runtime/4co/
+runtime/5a/
+runtime/predictor/
 
 benchmark/results/*
 !benchmark/results/.gitkeep

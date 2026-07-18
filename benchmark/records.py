@@ -103,6 +103,18 @@ class RequestRecord:
     worker_request_ordinal: int | None = None
     last_health_check_monotonic: float | None = None
     connection_reused: bool | None = None
+    prediction_mode: str | None = None
+    predictor_type: str | None = None
+    predictor_version: str | None = None
+    prediction_confidence: str | None = None
+    predicted_best_worker_id: str | None = None
+    prediction_agreement: bool | None = None
+    predicted_ttft_ms: float | None = None
+    predicted_e2e_ms: float | None = None
+    predicted_slo_probability: float | None = None
+    prediction_decision_us: float | None = None
+    prediction_candidate_count: int | None = None
+    prediction_fallback_reason: str | None = None
     _itl_values: list[float] = field(default_factory=list, repr=False)
 
     @property

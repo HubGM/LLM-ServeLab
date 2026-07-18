@@ -1,0 +1,34 @@
+server:
+  host: 127.0.0.1
+  port: 18981
+  log_level: warning
+scheduler:
+  type: fcfs
+  max_batch_size: 1
+backend:
+  type: worker_fleet
+  worker_config: configs/workers/sglang-5a-two-workers-least-active.yaml
+prefix:
+  shadow_enabled: false
+  live_event_enabled: false
+  routing_mode: shadow
+predictor:
+  enabled: true
+  routing_mode: shadow
+  predictor_type: hybrid
+  trusted_token_headers: true
+  cost_model_path: configs/prefix/kv_cost_model_4co.json
+  model_path: runtime/predictor/models/last_known_good.json
+  diagnostic_output_path: runtime/predictor/diagnostics/shadow.jsonl
+  diagnostic_sample_rate: 1.0
+  diagnostic_queue_capacity: 2048
+  slo_ttft_ms: 750
+  slo_e2e_ms: 2500
+  feature_stale_after_ms: 1500
+  feature_refresh_interval_ms: 250
+  gpu_sampling_enabled: true
+  gpu_sample_interval_ms: 1000
+  online_window_size: 4096
+  online_min_samples: 64
+  online_refit_interval_seconds: 5
+  online_l2_regularization: 1.0

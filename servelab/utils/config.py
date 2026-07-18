@@ -92,11 +92,36 @@ class PrefixConfig:
 
 
 @dataclass(frozen=True)
+class PredictorConfig:
+    enabled: bool = False
+    routing_mode: str = "shadow"
+    predictor_type: str = "hybrid"
+    trusted_token_headers: bool = True
+    cost_model_path: str = "configs/prefix/kv_cost_model_4co.json"
+    model_path: str = "runtime/predictor/models/last_known_good.json"
+    diagnostic_output_path: str | None = None
+    diagnostic_sample_rate: float = 1.0
+    diagnostic_queue_capacity: int = 1024
+    slo_ttft_ms: float = 750.0
+    slo_e2e_ms: float = 2_500.0
+    slo_tpot_ms: float | None = None
+    feature_stale_after_ms: float = 1_500.0
+    feature_refresh_interval_ms: float = 250.0
+    gpu_sampling_enabled: bool = True
+    gpu_sample_interval_ms: float = 1_000.0
+    online_window_size: int = 4096
+    online_min_samples: int = 64
+    online_refit_interval_seconds: float = 5.0
+    online_l2_regularization: float = 1.0
+
+
+@dataclass(frozen=True)
 class AppConfig:
     server: ServerConfig = ServerConfig()
     scheduler: SchedulerConfig = SchedulerConfig()
     backend: BackendConfig = BackendConfig()
     prefix: PrefixConfig = PrefixConfig()
+    predictor: PredictorConfig = PredictorConfig()
     worker: WorkerConfig | None = None
     fleet: WorkerFleetConfig | None = None
 
@@ -152,6 +177,32 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "diagnostic_output_path": PrefixConfig.diagnostic_output_path,
         "cost_model_path": PrefixConfig.cost_model_path,
     },
+    "predictor": {
+        "enabled": PredictorConfig.enabled,
+        "routing_mode": PredictorConfig.routing_mode,
+        "predictor_type": PredictorConfig.predictor_type,
+        "trusted_token_headers": PredictorConfig.trusted_token_headers,
+        "cost_model_path": PredictorConfig.cost_model_path,
+        "model_path": PredictorConfig.model_path,
+        "diagnostic_output_path": PredictorConfig.diagnostic_output_path,
+        "diagnostic_sample_rate": PredictorConfig.diagnostic_sample_rate,
+        "diagnostic_queue_capacity": PredictorConfig.diagnostic_queue_capacity,
+        "slo_ttft_ms": PredictorConfig.slo_ttft_ms,
+        "slo_e2e_ms": PredictorConfig.slo_e2e_ms,
+        "slo_tpot_ms": PredictorConfig.slo_tpot_ms,
+        "feature_stale_after_ms": PredictorConfig.feature_stale_after_ms,
+        "feature_refresh_interval_ms": (
+            PredictorConfig.feature_refresh_interval_ms
+        ),
+        "gpu_sampling_enabled": PredictorConfig.gpu_sampling_enabled,
+        "gpu_sample_interval_ms": PredictorConfig.gpu_sample_interval_ms,
+        "online_window_size": PredictorConfig.online_window_size,
+        "online_min_samples": PredictorConfig.online_min_samples,
+        "online_refit_interval_seconds": (
+            PredictorConfig.online_refit_interval_seconds
+        ),
+        "online_l2_regularization": PredictorConfig.online_l2_regularization,
+    },
 }
 
 
@@ -182,6 +233,7 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
     scheduler_data = data.get("scheduler", {})
     backend_data = data.get("backend", {})
     prefix_data = data.get("prefix", {})
+    predictor_data = data.get("predictor", {})
 
     prefix_config = PrefixConfig(
         shadow_enabled=bool(prefix_data.get("shadow_enabled", False)),
@@ -285,6 +337,102 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
     ):
         raise ValueError("prefix numeric settings must be greater than zero")
 
+    predictor_config = PredictorConfig(
+        enabled=bool(predictor_data.get("enabled", False)),
+        routing_mode=str(predictor_data.get("routing_mode", "shadow")).lower(),
+        predictor_type=str(
+            predictor_data.get("predictor_type", "hybrid")
+        ).lower(),
+        trusted_token_headers=bool(
+            predictor_data.get("trusted_token_headers", True)
+        ),
+        cost_model_path=str(
+            predictor_data.get(
+                "cost_model_path", "configs/prefix/kv_cost_model_4co.json"
+            )
+        ),
+        model_path=str(
+            predictor_data.get(
+                "model_path", "runtime/predictor/models/last_known_good.json"
+            )
+        ),
+        diagnostic_output_path=(
+            str(predictor_data["diagnostic_output_path"])
+            if predictor_data.get("diagnostic_output_path") is not None
+            else None
+        ),
+        diagnostic_sample_rate=float(
+            predictor_data.get("diagnostic_sample_rate", 1.0)
+        ),
+        diagnostic_queue_capacity=int(
+            predictor_data.get("diagnostic_queue_capacity", 1024)
+        ),
+        slo_ttft_ms=float(predictor_data.get("slo_ttft_ms", 750.0)),
+        slo_e2e_ms=float(predictor_data.get("slo_e2e_ms", 2_500.0)),
+        slo_tpot_ms=(
+            float(predictor_data["slo_tpot_ms"])
+            if predictor_data.get("slo_tpot_ms") is not None
+            else None
+        ),
+        feature_stale_after_ms=float(
+            predictor_data.get("feature_stale_after_ms", 1_500.0)
+        ),
+        feature_refresh_interval_ms=float(
+            predictor_data.get("feature_refresh_interval_ms", 250.0)
+        ),
+        gpu_sampling_enabled=bool(
+            predictor_data.get("gpu_sampling_enabled", True)
+        ),
+        gpu_sample_interval_ms=float(
+            predictor_data.get("gpu_sample_interval_ms", 1_000.0)
+        ),
+        online_window_size=int(
+            predictor_data.get("online_window_size", 4096)
+        ),
+        online_min_samples=int(
+            predictor_data.get("online_min_samples", 64)
+        ),
+        online_refit_interval_seconds=float(
+            predictor_data.get("online_refit_interval_seconds", 5.0)
+        ),
+        online_l2_regularization=float(
+            predictor_data.get("online_l2_regularization", 1.0)
+        ),
+    )
+    if predictor_config.routing_mode != "shadow":
+        raise ValueError("predictor.routing_mode must remain shadow in Prompt 5A")
+    if predictor_config.predictor_type not in {
+        "analytical",
+        "online",
+        "hybrid",
+    }:
+        raise ValueError(
+            "predictor.predictor_type must be analytical, online, or hybrid"
+        )
+    if not 0 <= predictor_config.diagnostic_sample_rate <= 1:
+        raise ValueError(
+            "predictor.diagnostic_sample_rate must be between zero and one"
+        )
+    if (
+        predictor_config.diagnostic_queue_capacity <= 0
+        or predictor_config.slo_ttft_ms <= 0
+        or predictor_config.slo_e2e_ms <= 0
+        or (
+            predictor_config.slo_tpot_ms is not None
+            and predictor_config.slo_tpot_ms <= 0
+        )
+        or predictor_config.feature_stale_after_ms <= 0
+        or predictor_config.feature_refresh_interval_ms <= 0
+        or predictor_config.gpu_sample_interval_ms <= 0
+        or predictor_config.online_window_size <= 0
+        or predictor_config.online_min_samples <= 0
+        or predictor_config.online_min_samples
+        > predictor_config.online_window_size
+        or predictor_config.online_refit_interval_seconds <= 0
+        or predictor_config.online_l2_regularization < 0
+    ):
+        raise ValueError("predictor numeric settings are invalid")
+
     return AppConfig(
         server=ServerConfig(
             host=str(server_data.get("host", ServerConfig.host)),
@@ -316,6 +464,7 @@ def config_from_dict(data: dict[str, Any]) -> AppConfig:
             ),
         ),
         prefix=prefix_config,
+        predictor=predictor_config,
         worker=_worker_config_from_mapping(data.get("worker")),
     )
 

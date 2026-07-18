@@ -91,6 +91,9 @@ class BenchmarkHTTPClient:
         headers = {
             "X-Servelab-Input-Tokens": str(item.input_tokens),
             "X-Servelab-Expected-Output-Tokens": str(item.expected_output_tokens),
+            "X-Servelab-Workload-Class": (
+                item.workload.lower().replace(":", "_")[:32]
+            ),
         }
         record.actual_send_time = self.clock()
         output_text = ""
@@ -144,6 +147,44 @@ class BenchmarkHTTPClient:
                     response, "x-servelab-last-health-check-monotonic"
                 )
                 record.connection_reused = self._connection_reused(response)
+                record.prediction_mode = response.headers.get(
+                    "x-servelab-prediction-mode"
+                )
+                record.predictor_type = response.headers.get(
+                    "x-servelab-prediction-predictor"
+                )
+                record.predictor_version = response.headers.get(
+                    "x-servelab-prediction-version"
+                )
+                record.prediction_confidence = response.headers.get(
+                    "x-servelab-prediction-confidence"
+                )
+                record.predicted_best_worker_id = response.headers.get(
+                    "x-servelab-predicted-best-worker-id"
+                )
+                agreement = response.headers.get(
+                    "x-servelab-prediction-agreement"
+                )
+                if agreement in {"true", "false"}:
+                    record.prediction_agreement = agreement == "true"
+                record.predicted_ttft_ms = _optional_float_header(
+                    response, "x-servelab-predicted-ttft-ms"
+                )
+                record.predicted_e2e_ms = _optional_float_header(
+                    response, "x-servelab-predicted-e2e-ms"
+                )
+                record.predicted_slo_probability = _optional_float_header(
+                    response, "x-servelab-predicted-slo-probability"
+                )
+                record.prediction_decision_us = _optional_float_header(
+                    response, "x-servelab-prediction-decision-us"
+                )
+                record.prediction_candidate_count = _optional_int_header(
+                    response, "x-servelab-prediction-candidate-count"
+                )
+                record.prediction_fallback_reason = response.headers.get(
+                    "x-servelab-prediction-fallback"
+                )
                 if response.status_code >= 400:
                     body = (await response.aread()).decode("utf-8", errors="replace")
                     record.error_type = "http_error"

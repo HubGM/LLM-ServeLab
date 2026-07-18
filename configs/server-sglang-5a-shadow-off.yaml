@@ -1,0 +1,17 @@
+server:
+  host: 127.0.0.1
+  port: 18980
+  log_level: warning
+scheduler:
+  type: fcfs
+  max_batch_size: 1
+backend:
+  type: worker_fleet
+  worker_config: configs/workers/sglang-5a-two-workers-least-active.yaml
+prefix:
+  shadow_enabled: false
+  live_event_enabled: false
+  routing_mode: shadow
+predictor:
+  enabled: false
+  routing_mode: shadow
