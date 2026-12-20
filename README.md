@@ -1,397 +1,180 @@
-# llm-servelab
+# LLM-ServeLab
 
-`llm-servelab` is a lightweight LLM serving runtime for learning and experiments. The first version includes an OpenAI-compatible chat completions API, a mock token generator, FCFS scheduling, Prometheus metrics, and tests.
+**Multi-GPU serving with SGLang, KV-aware routing, and trace replay.**
 
-## Features
+[Serving code][v2] · [GPU results][scaling] · [Quick start](#quick-start) · [Mini-SGLang scheduler](#mini-sglang-engine-lab)
 
-- Python 3.11
-- FastAPI + Uvicorn server
-- OpenAI-compatible `POST /v1/chat/completions`
-- Non-streaming and SSE streaming responses
-- `GET /health`
-- `GET /metrics` with `prometheus-client`
-- `MockBackend` that sleeps per generated token
-- Basic `RequestQueue` and FCFS scheduler
-- YAML configuration in `configs/server.yaml`
+LLM-ServeLab is an OpenAI-compatible gateway and benchmark suite for studying
+how replica selection affects latency. It replays the same requests against
+different routing policies and measures **goodput**: how many requests per
+second finish successfully within all latency targets.
 
-## Install
+The gateway, router, and benchmark suite live on [`refactor/servelab-v2`][v2].
+`main` retains the original CPU-only mock server. The [companion engine fork][engine]
+studies a separate decision: which tokens to schedule **inside** one worker.
 
-Conda environment, recommended:
+## What changes when you add a second replica?
 
-```bash
-cd llm-servelab
-conda create -n llm-servelab python=3.11 -y
-conda activate llm-servelab
-pip install -r requirements.txt
+At **20 requests/s**, a single Qwen3-8B replica completed every request within
+the drain window, but only **3.3%** met all three latency targets.
+Two replicas met the targets for **97.8% to 99.0%** of requests on the same traces.
+
+| Request path | Goodput (req/s) | SLO met | First token p95 | End-to-end p95 |
+|:--|--:|--:|--:|--:|
+| 1 GPU, direct | 0.65 | 3.3% | 161.8 ms | 1,718.4 ms |
+| 1 GPU, gateway | 0.65 | 3.3% | 152.4 ms | 1,744.8 ms |
+| 2 GPUs, round-robin | 19.80 | 99.0% | 132.6 ms | 1,147.8 ms |
+| 2 GPUs, least-active | 19.55 | 97.8% | 140.4 ms | 1,138.7 ms |
+
+**Setup:** One SGLang replica per RTX A6000, streaming requests targeting
+128 input and 32 output tokens. The table shows medians across three paired
+runs. A request counts toward goodput only if it meets all three service-level
+objectives (SLOs): time to first token ≤ 200 ms, time per output token ≤ 50 ms,
+and end-to-end latency ≤ 1,200 ms.
+
+All **36 runs** passed validation across 8, 12, and 20 requests/s. This test
+measures latency under a fixed load, not maximum throughput. The difference
+between the two routing policies was within run-to-run variation.
+
+[Full results and confidence intervals][scaling] · [Aggregate JSON][aggregate] · [Validity checks][gates]
+
+## How it works
+
+```mermaid
+flowchart LR
+    C["Client or trace replay"] -->|"HTTP / SSE"| G["FastAPI gateway"]
+    G --> R["Replica router"]
+    R --> A["SGLang A · GPU 0"]
+    R --> B["SGLang B · GPU 1"]
+    A -.->|"KV events"| D["Prefix directory"]
+    B -.->|"KV events"| D
+    D -.->|"Confirmed matches"| R
 ```
 
-Python venv alternative:
+- **[Replica routing][router]** filters out unhealthy workers, then selects a
+  replica by round-robin or active request count. The gateway forwards
+  streaming and non-streaming chat completions and exports Prometheus metrics.
+- **[KV locality][prefix]** consumes SGLang block events over ZeroMQ. Experimental
+  policies use confirmed prefix matches and fall back to least-active when
+  event state is stale or a sequence gap breaks continuity.
+- **[Trace replay][bench]** supports closed-loop concurrency and open-loop
+  arrivals with synthetic, shared-prefix, multi-turn, or JSONL workloads.
+  It records client queueing separately from model response time.
+
+**Why KV routing is opt-in:** Without shared prefixes, tokenization and hashing
+can cost more than routing saves. Both KV policies exceeded the 5 ms router
+p95 budget in the [negative-control experiment][kv-gate]. The separate
+[latency predictor][predictor] is disabled by default. When enabled, it
+records predictions without changing the selected worker.
+
+## Quick start
+
+Use **Python 3.11** for the CPU demo. No model, Docker daemon, or GPU is required.
+
+**Terminal 1** · Clone the serving branch and start the mock backend on loopback:
 
 ```bash
-cd llm-servelab
+git clone --branch refactor/servelab-v2 https://github.com/HubGM/LLM-ServeLab.git
+cd LLM-ServeLab
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m uvicorn servelab.server.app:app --host 127.0.0.1 --port 18080
 ```
 
-## Run
+**Terminal 2** · From the cloned repository, stream a response and run 20 test requests:
 
 ```bash
-cd llm-servelab
-./scripts/run_server.sh
+source .venv/bin/activate
+curl http://127.0.0.1:18080/health
+curl -N http://127.0.0.1:18080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"mock-llm","messages":[{"role":"user","content":"Hello"}],"max_tokens":5,"stream":true}'
+
+python -m benchmark.cli --config configs/benchmark/mock-smoke.yaml \
+  --url http://127.0.0.1:18080/v1/chat/completions
 ```
 
-The default server listens on `0.0.0.0:8000`. You can edit `configs/server.yaml` to change host, port, scheduler type, mock token delay, and max batch size.
+The stream ends with `data: [DONE]`. Set `"stream": false` for one JSON response.
+Inspect `/metrics` for Prometheus counters. The benchmark writes a manifest,
+compressed request records, `summary.json`, and `report.md` to
+`benchmark/results/<run-id>/`. Mock timings test the pipeline, not GPU performance.
 
-## Curl Examples
+<details>
+<summary>Replay a shared-prefix trace and run the tests (CPU only)</summary>
 
-Health check:
-
-```bash
-curl http://localhost:8000/health
-```
-
-Non-streaming chat completion:
-
-```bash
-curl http://localhost:8000/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "mock-llm",
-    "messages": [{"role": "user", "content": "Hello"}],
-    "max_tokens": 5,
-    "stream": false
-  }'
-```
-
-Streaming chat completion:
-
-```bash
-curl -N http://localhost:8000/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "mock-llm",
-    "messages": [{"role": "user", "content": "Stream please"}],
-    "max_tokens": 5,
-    "stream": true
-  }'
-```
-
-Metrics:
-
-```bash
-curl http://localhost:8000/metrics
-```
-
-## Benchmark Quick Start
-
-Start the MockBackend server in one shell:
-
-```bash
-conda activate llm-servelab
-cd /lfs1/users/chyan/llm-servelab
-./scripts/run_server.sh
-```
-
-Run the small streaming smoke benchmark in another shell:
-
-```bash
-./scripts/run_mock_benchmark.sh
-```
-
-The script checks `/health` and never starts a background server itself. The
-equivalent command is:
-
-```bash
-python -m benchmark.cli \
-  --config configs/benchmark/mock-smoke.yaml
-```
-
-Closed-loop example:
-
-```bash
-python -m benchmark.cli \
-  --url http://127.0.0.1:8000/v1/chat/completions \
-  --mode closed_loop \
-  --concurrency 16 \
-  --num-requests 100 \
-  --workload synthetic \
-  --input-len 128 \
-  --output-len 32 \
-  --tokenizer dummy \
-  --stream
-```
-
-Open-loop Poisson example:
-
-```bash
-python -m benchmark.cli \
-  --config configs/benchmark/open-loop-poisson.yaml
-```
-
-YAML values are defaults; explicit CLI arguments override them. Available
-workloads are `synthetic`, `shared_prefix`, `multi_turn`, and `jsonl_trace`.
-
-Every run creates a unique directory under `benchmark/results/`:
-
-```text
-benchmark/results/<UTC_TIMESTAMP>-<RANDOM_ID>/
-├── manifest.json
-├── requests.jsonl.gz
-├── summary.json
-└── report.md
-```
-
-Key metrics:
-
-- TTFT: send to first non-empty streamed assistant content.
-- TPOT: post-first-token generation time divided by remaining output tokens.
-- ITL: adjacent streamed token observation intervals.
-- E2E: send to response completion.
-- Goodput: requests that succeed and satisfy every configured SLO.
-
-Non-streaming responses have no measurable TTFT, TPOT, or ITL. Formal model
-benchmarks require the real Hugging Face tokenizer:
-
-```bash
-pip install '.[benchmark]'
-python -m benchmark.cli --tokenizer /path/to/local/tokenizer ...
-```
-
-`DummyTokenizer` and MockBackend are only for test plumbing; their numbers are
-not real model performance. See
-[`docs/BENCHMARK_METHODOLOGY.md`](docs/BENCHMARK_METHODOLOGY.md) for metric and
-validity details.
-
-On this shared server, keep results and model caches under
-`/lfs1/users/chyan`. Do not write benchmark artifacts into Docker writable
-layers or clean shared Docker data. Real result directories are gitignored.
-
-## Single SGLang Worker Baseline
-
-Prompt 3A supports one explicitly configured SGLang worker behind the Gateway.
-It is a correctness and forwarding baseline, not multi-worker routing. The
-worker uses the local `miles-img:latest` image only after the launcher verifies
-its exact image ID; that mutable tag is not a reproducible release identity.
-
-The launcher never touches existing containers. It creates only a
-`llm-servelab-` container with `LLM-ServeLab`, `chyan`, and `prompt-3a` labels,
-binds the selected model read-only, exposes the worker only on loopback, and
-limits Docker logs. Confirm an approved idle GPU and a complete local model
-before running it:
-
-```bash
-cd /lfs1/users/chyan/llm-servelab
-scripts/launch_sglang_worker.sh \
-  --image-id sha256:6e0b9f24bcf75cbe3ea72f22340eb9e85838220f3453a9044f419120e5ce79c6 \
-  --gpu-id 0 \
-  --model-path /lfs1/users/chyan/models/Qwen3-8B
-
-scripts/check_worker_readiness.sh --url http://127.0.0.1:18300
-```
-
-Start the Gateway in a second shell with the single-worker configuration:
-
-```bash
-conda activate llm-servelab
-python -m servelab.server.app --config configs/server-sglang-single.yaml
-```
-
-Run matched direct and Gateway smoke benchmarks with the real local tokenizer.
-Prompt 3A does not install packages. On this host, it uses the existing
-user-owned `miles-dev` tokenizer runtime in offline mode:
-
-```bash
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
-  conda run -n miles-dev python -m benchmark.cli \
-  --config configs/benchmark/sglang-direct-smoke.yaml --concurrency 1
-
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
-  conda run -n miles-dev python -m benchmark.cli \
-  --config configs/benchmark/sglang-gateway-smoke.yaml --concurrency 1
-```
-
-Repeat each command with `--concurrency 2` and `--concurrency 4`. Compare the
-two reports rather than interpreting either small run as a performance result.
-Gateway-specific protocol and metric behavior is documented in
-[`docs/WORKER_PROTOCOL.md`](docs/WORKER_PROTOCOL.md); the baseline record and
-shared-server constraints are in
-[`docs/REAL_WORKER_BASELINE.md`](docs/REAL_WORKER_BASELINE.md).
-
-After the experiment, only stop the project-created worker through its
-label-checking script:
-
-```bash
-scripts/stop_servelab_worker.sh --container-name llm-servelab-sglang-single
-```
-
-Do not stop or enter `mini-sgl-dev` or `miles-container`, do not modify
-`miles-img:latest`, and do not run Docker cleanup commands on this shared host.
-
-## Two-Worker Fleet Baseline
-
-Prompt 3B creates two independent, project-labelled SGLang Workers and routes
-only between HEALTHY workers. GPU IDs must be confirmed idle and in the same
-NUMA group immediately before launch. The default baseline uses GPU 0 and GPU
-1, host ports 18310/18311, and Gateway port 18081.
-
-```bash
-scripts/launch_sglang_worker_fleet.sh \
-  --image-id sha256:6e0b9f24bcf75cbe3ea72f22340eb9e85838220f3453a9044f419120e5ce79c6 \
-  --model-path /lfs1/users/chyan/models/Qwen3-8B \
-  --gpu-ids 0,1 \
-  --base-port 18310
-
-python -m servelab.server.app --config configs/server-sglang-two-workers.yaml
-```
-
-`configs/server-sglang-two-workers.yaml` selects `round_robin`; use
-`configs/server-sglang-two-workers-least-active.yaml` for the matched
-`least_active` alternative, then restart only the Gateway. Benchmark with the
-existing offline tokenizer runtime:
-
-```bash
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=$PWD \
-  conda run -n miles-dev python -m benchmark.cli \
-  --config configs/benchmark/sglang-fleet-round-robin.yaml
-```
-
-Use `sglang-fleet-least-active.yaml`, `sglang-fleet-mixed.yaml`, and
-`sglang-fleet-poisson.yaml` for the other baseline workloads. Stop only the
-two verified Prompt 3B Workers when the experiment ends:
-
-```bash
-scripts/stop_servelab_worker_fleet.sh
-```
-
-See [`docs/ROUTER_DESIGN.md`](docs/ROUTER_DESIGN.md) and
-[`docs/TWO_WORKER_BASELINE.md`](docs/TWO_WORKER_BASELINE.md) for routing,
-metrics, safety, and interpretation limits.
-
-## Prefix Directory And Live KV Events
-
-Prompt 4A added a token-block Prefix Directory and shadow analysis. Prompt 4B
-validated the fixed SGLang `0.5.6.post2` ZMQ KV event path end to end, verified
-16-token runtime blocks, and added experimental prefix-affinity and
-load-and-prefix routers with strict least-active fallback and deterministic
-canary support.
-
-The default server still has live prefix routing disabled. The real event,
-sequential shadow, and canary mechanics gates passed, but the three-repeat GPU
-matrix did not show a general stable performance advantage and found a
-no-shared-prefix TTFT regression. Active policies must therefore be selected
-only through explicit `server-sglang-4b-*.yaml` experiment configs.
-
-Run the CPU-only deterministic replay without starting a model Worker:
+No running server is required. The replay estimates prefix reuse; it does not
+measure saved GPU time.
 
 ```bash
 python scripts/replay_prefix_directory.py \
   --config configs/prefix/replay-shared-prefix.yaml \
-  --output benchmark/results/prefix_shared_summary.json
-
-python scripts/replay_prefix_directory.py \
-  --config configs/prefix/replay-multi-turn.yaml \
-  --output benchmark/results/prefix_multi_turn_summary.json
+  --output benchmark/results/prefix-replay.json
+python -m pytest -q
 ```
 
-Replay outputs contain only aggregate data. Estimated matched or saved tokens
-are not measured TTFT or throughput gains. Prompt 4B's tracked summaries are
-`benchmark/examples/live_kv_4b_validation_summary.json` and
-`benchmark/examples/prefix_routing_4b_summary.json`. Full records remain in the
-ignored results directory. See
-[`docs/PREFIX_DIRECTORY_DESIGN.md`](docs/PREFIX_DIRECTORY_DESIGN.md),
-[`docs/SGLANG_KV_CAPABILITY_REPORT.md`](docs/SGLANG_KV_CAPABILITY_REPORT.md),
-[`docs/LIVE_KV_EVENT_VALIDATION.md`](docs/LIVE_KV_EVENT_VALIDATION.md),
-[`docs/PREFIX_ROUTER_DESIGN.md`](docs/PREFIX_ROUTER_DESIGN.md), and
-[`docs/PREFIX_ROUTING_EXPERIMENT.md`](docs/PREFIX_ROUTING_EXPERIMENT.md).
+</details>
 
-## Predicted-Latency Shadow Predictor
+<details>
+<summary>Connect two existing SGLang workers</summary>
 
-Prompt 5A adds an optional analytical plus online-linear predictor for
-selected-Worker TTFT, E2E, and SLO probability. It is disabled by default and
-cannot alter routing: the actual Worker is selected by least-active before the
-shadow prediction runs. Request features reuse trusted token counts; the
-predictor does not rerun chat templating, tokenization, or prefix hashing.
-
-Run the privacy-safe chronological replay without Docker or GPU:
+Set the worker URLs and served model names in the [fleet config][fleet].
+The example expects endpoints on ports 18310 and 18311. Start the gateway
+on port 18081, then send requests using the served model name.
 
 ```bash
-conda activate llm-servelab
-cd /lfs1/users/chyan/llm-servelab
-python -m benchmark.predictor_replay
+python -m servelab.server.app --config configs/server-sglang-two-workers-least-active.yaml
 ```
 
-The aggregate output is
-`benchmark/examples/predictor_offline_summary.json`. Full historical benchmark
-records remain ignored. Prompt 5A's current offline quality gate is `FAIL`, so
-the real shadow-on/off GPU matrix was intentionally not started and Prompt 5B
-active canary is not allowed. The guarded entry point rechecks that gate and
-refuses Docker work while it remains failed:
+For real model benchmarks, install the tokenizer dependencies with
+`python -m pip install '.[benchmark]'` and pass the matching local tokenizer
+to the CLI. See the [worker protocol][protocol] and [benchmark methodology][method].
+The GPU launch scripts target the original lab environment; they are not
+required to connect existing workers.
 
-```bash
-scripts/run_predictor_shadow_5a.sh
-```
+</details>
 
-See [`docs/PREDICTED_LATENCY_DESIGN.md`](docs/PREDICTED_LATENCY_DESIGN.md),
-[`docs/PREDICTOR_OFFLINE_REPLAY.md`](docs/PREDICTOR_OFFLINE_REPLAY.md), and
-[`docs/PREDICTOR_SHADOW_EXPERIMENT.md`](docs/PREDICTOR_SHADOW_EXPERIMENT.md).
+## Mini-SGLang Engine Lab
 
-## Run Tests
+The [Mini-SGLang fork][engine] implements deadline-aware continuous batching,
+chunked prefill, and starvation protection. It is a separate experiment, not
+the engine used in the SGLang replica comparison above.
 
-```bash
-cd llm-servelab
-pytest
-```
+Under long-prefill interference, the [deadline scheduler][policy] reduced
+short-request time to first token (TTFT) p95 from **349.3 to 221.7 ms**
+(36.5%) relative to the default policy. Across **all** requests, TTFT p95
+rose from 370.2 to 508.9 ms and completed throughput fell 0.8%.
 
-## Project Layout
+<details>
+<summary>Single-GPU replay: three paired runs on Qwen3-8B</summary>
 
-```text
-llm-servelab/
-├── README.md
-├── pyproject.toml
-├── requirements.txt
-├── configs/
-│   ├── server.yaml
-│   ├── benchmark/
-│   └── workers/
-├── benchmark/
-│   ├── cli.py
-│   ├── runner.py
-│   ├── client.py
-│   ├── workloads.py
-│   ├── metrics.py
-│   └── results/
-├── docs/
-│   ├── BENCHMARK_METHODOLOGY.md
-│   ├── REAL_WORKER_BASELINE.md
-│   └── WORKER_PROTOCOL.md
-├── scripts/
-│   ├── run_server.sh
-│   └── run_mock_benchmark.sh
-├── runtime/
-│   ├── configs/
-│   ├── logs/
-│   ├── manifests/
-│   └── pids/
-├── servelab/
-│   ├── server/
-│   │   ├── app.py
-│   │   ├── schemas.py
-│   │   └── streaming.py
-│   ├── core/
-│   │   ├── request.py
-│   │   ├── request_queue.py
-│   │   ├── scheduler.py
-│   │   ├── engine.py
-│   │   └── metrics.py
-│   ├── backends/
-│   │   ├── base.py
-│   │   └── mock_backend.py
-│   ├── utils/
-│       ├── config.py
-│       └── logger.py
-│   └── workers/
-│       ├── base.py
-│       └── sglang_client.py
-└── tests/
-```
+Each pair used the same trace on the same RTX A6000, with 24 short requests
+and six long prefills. Values are short-request TTFT p95 in milliseconds.
+The headline comparison uses the median of each column.
+
+| Trace seed | Default | Deadline + aging v2 |
+|:--|--:|--:|
+| 20261101 | 349.3 | 221.7 |
+| 20261102 | 381.3 | 219.9 |
+| 20261103 | 338.1 | 221.7 |
+
+</details>
+
+[Scheduling policy][policy] · [Workload generator][traces] · [Cancellation and KV ownership][cancel]
+
+[v2]: https://github.com/HubGM/LLM-ServeLab/tree/refactor/servelab-v2
+[scaling]: https://github.com/HubGM/LLM-ServeLab/blob/v0.5-serving-routing-lab/docs/SCALING_REPEATED_REPORT.md
+[aggregate]: https://github.com/HubGM/LLM-ServeLab/blob/v0.5-serving-routing-lab/benchmark/examples/scaling_repeated_summary.json
+[gates]: https://github.com/HubGM/LLM-ServeLab/blob/v0.5-serving-routing-lab/docs/BENCHMARK_VALIDITY_GATES.md
+[router]: https://github.com/HubGM/LLM-ServeLab/tree/refactor/servelab-v2/servelab/router
+[prefix]: https://github.com/HubGM/LLM-ServeLab/blob/refactor/servelab-v2/servelab/router/live_prefix.py
+[bench]: https://github.com/HubGM/LLM-ServeLab/tree/refactor/servelab-v2/benchmark
+[kv-gate]: https://github.com/HubGM/LLM-ServeLab/blob/v0.5-serving-routing-lab/docs/KV_ROUTING_G1_GATE.md
+[predictor]: https://github.com/HubGM/LLM-ServeLab/blob/v0.5-serving-routing-lab/docs/PREDICTOR_OFFLINE_REPLAY.md
+[fleet]: https://github.com/HubGM/LLM-ServeLab/blob/refactor/servelab-v2/configs/workers/sglang-two-workers-least-active.yaml
+[protocol]: https://github.com/HubGM/LLM-ServeLab/blob/refactor/servelab-v2/docs/WORKER_PROTOCOL.md
+[method]: https://github.com/HubGM/LLM-ServeLab/blob/refactor/servelab-v2/docs/BENCHMARK_METHODOLOGY.md
+[engine]: https://github.com/HubGM/mini-sglang/tree/feature/deadline-token-scheduler
+[policy]: https://github.com/HubGM/mini-sglang/blob/dba6c2ddc20bef0e0462cc236184188e19d40f1b/python/minisgl/scheduler/advanced_policy.py#L410
+[traces]: https://github.com/HubGM/mini-sglang/blob/dba6c2ddc20bef0e0462cc236184188e19d40f1b/benchmark/deadline_experiment.py
+[cancel]: https://github.com/HubGM/mini-sglang/blob/dba6c2ddc20bef0e0462cc236184188e19d40f1b/docs/CANCELLATION_AND_FAILURE_RECOVERY.md
